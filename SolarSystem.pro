@@ -10,10 +10,14 @@ CONFIG += c++17
 
 SOURCES += \
     main.cpp \
-    mainwindow.cpp
+    mainwindow.cpp \
+    solarsystem.cpp \
+    spaceobjects.cpp
 
 HEADERS += \
-    mainwindow.h
+    mainwindow.h \
+    solarsystem.h \
+    spaceobjects.h
 
 FORMS += \
     mainwindow.ui
