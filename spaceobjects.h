@@ -11,15 +11,15 @@
 class SpaceObject
 {
 protected:
-    // физические параметры
+    // Физические параметры
     std::string name;
     double mass;
     double radius;
 
-    // параметры отображения
+    // Параметры отображения
     QVector2D position;
     QColor color;
-    double visualScale;
+    double visualScale; // возможно не понадобится
 
 public:
     SpaceObject(const std::string& name, double mass,
@@ -39,7 +39,7 @@ public:
 class OrbitalObject: public SpaceObject
 {
 protected:
-    // орбитральные параметры
+    // Орбитральные параметры
     double semiMajorAxis;
     double eccentricity;
     double argumentOfPeriapsis;
@@ -53,6 +53,11 @@ public:
 
     virtual void updatePosition(double currentTime);
     virtual void calculateOrbitalPeriod(double centralObjectMass);
+
+    double getSemiMajorAxis() { return semiMajorAxis; }
+    double getEccentricity() { return eccentricity; }
+    double getArgumentOfPeriapsis() { return argumentOfPeriapsis; }
+    double getOrbitalPeriod() { return orbitalPeriod; }
 
 private:
     double solveKeplerEquation(double M, double e);
@@ -99,7 +104,7 @@ public:
 
 
 class Satellite: public OrbitalObject,
-                 public std::enable_shared_from_this<Satellite>
+                 public std::enable_shared_from_this<Satellite> // возможно стоит убрать
 {
 private:
     std::weak_ptr<Planet> parentPlanet;

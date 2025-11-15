@@ -43,7 +43,7 @@ SolarSystemFabric::planetData = {
     {"Mars", {"Mars", 6.417e23, 3.389e6, 2.279e11, 0.0935, 5.000,
               QColor(255, 100, 100)}},
 
-    {"Jupiter", {"Jupiter", 1.898e27, 6.991e7, 7.786e11, 0.0489, 4.800,
+    {"Jupiter", {"Jupiter", 1.898e27, 6.991e7, 7.786e11, 0.0489, 4.798,
                  QColor(255, 165, 0)}},
 
     {"Saturn", {"Saturn", 5.683e26, 5.8232e7, 1.433e12, 0.0565, 5.8646,
@@ -63,7 +63,7 @@ SolarSystemFabric::satelliteData = {
     },
 
     {"Mars",
-        {{"Phobos", 1.065e16, 1.1e4, 9.377e6, 0.0151, 0.0, QColor(150, 150, 150)},
+        {{"Phobos", 1.065e16, 1.127e4, 9.377e6, 0.0151, 0.0, QColor(150, 150, 150)},
         {"Deimos", 1.476e15, 6.2e3, 2.346e7, 0.0002, 0.0, QColor(180, 180, 180)}}
     },
 
@@ -90,7 +90,7 @@ SolarSystemFabric::satelliteData = {
     {"Neptune",
         {{"Triton", 2.139e22, 1.3534e6, 3.547e8, 0.000016, 0.0, QColor(200, 210, 220)},
         {"Proteus", 5.0e19, 2.1e5, 1.176e8, 0.0005, 0.0, QColor(100, 100, 120)},
-        {"Nereid", 3.1e19, 1.7e5, 5.513e9, 0.7517, 0.0, QColor(150, 150, 170)}}
+        {"Nereid", 3.1e19, 1.7e5, 5.5134e9, 0.7512, 0.0, QColor(150, 150, 170)}}
     }
 };
 

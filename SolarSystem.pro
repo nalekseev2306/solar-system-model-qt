@@ -12,11 +12,13 @@ SOURCES += \
     main.cpp \
     mainwindow.cpp \
     solarsystem.cpp \
+    solarsystemview.cpp \
     spaceobjects.cpp
 
 HEADERS += \
     mainwindow.h \
     solarsystem.h \
+    solarsystemview.h \
     spaceobjects.h
 
 FORMS += \
