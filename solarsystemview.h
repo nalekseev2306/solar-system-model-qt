@@ -18,13 +18,19 @@ private:
     QTimer* animationTimer;
 
     // Параметры масштабирования
-    double distanceScale;
-    double sizeScale;
+    double orbitScale;       // Масштаб для орбит (реальный)
+    double planetSizeScale;  // Увеличенный масштаб для размеров планет
+    double satelliteSizeScale; // Масштаб для спутников
+
+    // Минимальные размеры для видимости
+    double minPlanetSize;
+    double minSatelliteSize;
 
     // Графические элементы
     QMap<std::string, QGraphicsEllipseItem*> orbitItems;
     QMap<std::string, QGraphicsEllipseItem*> planetItems;
     QMap<std::string, QGraphicsEllipseItem*> satelliteItems;
+    QMap<std::string, QGraphicsSimpleTextItem*> labelItems;
 
     // Время моделирования
     double currentTime;
@@ -36,9 +42,12 @@ private:
 
     void createOrbits();
     void createPlanets();
-    // void createSatellites(); // скорее всего не нужен
+    void createSatellites();
     void drawOrbit(const std::shared_ptr<OrbitalObject>& obj, const QColor& color);
     QPointF toSceneCoordinates(const QVector2D& position);
+    QPointF toSatelliteOrbitCoordinates(const QVector2D& relativePosition);
+    double calculatePlanetDisplaySize(double realRadius);
+    double calculateSatelliteDisplaySize(double realRadius);
 
 public:
     SolarSystemView(std::shared_ptr<SolarSystem> system, QWidget* parent = nullptr);
@@ -50,6 +59,9 @@ public:
     double getTimeSpeed() { return timeSpeed; }
 
     void setTimeSpeed(double speed) { timeSpeed = speed; }
+
+    void setOrbitScale(double scale);
+    void setPlanetSizeScale(double scale);
 
 protected:
     void wheelEvent(QWheelEvent* event) override;

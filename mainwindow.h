@@ -4,6 +4,7 @@
 #include <QMainWindow>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
+#include <QPushButton>
 #include <QSlider>
 #include <QLabel>
 #include "solarsystemview.h"
@@ -24,8 +25,16 @@ class MainWindow : public QMainWindow
 private:
     std::shared_ptr<SolarSystem> solarSystem;
     SolarSystemView* solarSystemView;
+
     QSlider* timeSpeedSlider;
     QLabel* timeSpeedLabel;
+
+    QSlider* sizeScaleSlider;
+    QLabel* sizeScaleLabel;
+
+    QSlider* distanceScaleSlider;
+    QLabel* distanceScaleLabel;
+    QPushButton* resetViewButton;
 
 public:
     MainWindow(QWidget *parent = nullptr);
@@ -33,6 +42,9 @@ public:
 
 private slots:
     void onTimeSpeedChanged(int value);
+    void onSizeScaleChanged(int value);
+    void onDistanceScaleChanged(int value);
+    void onResetView();
 
 private:
     Ui::MainWindow *ui;

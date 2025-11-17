@@ -1,5 +1,6 @@
 #include "spaceobjects.h"
 #include <cmath>
+#include <QDebug>
 
 
 // SpaceObject
@@ -110,7 +111,7 @@ void Satellite::updatePosition(double currentTime)
 
     OrbitalObject::updatePosition(currentTime);
 
-    position += planet->getPosition();
+    position = position + planet->getPosition();
 }
 
 void Satellite::calculateOrbitalPeriod(double centralObjectMass)
@@ -119,8 +120,3 @@ void Satellite::calculateOrbitalPeriod(double centralObjectMass)
     orbitalPeriod = 2 * M_PI * sqrt(pow(semiMajorAxis, 3) /
                                     (G * (centralObjectMass + mass)));
 }
-
-
-
-
-

@@ -108,6 +108,7 @@ class Satellite: public OrbitalObject,
 {
 private:
     std::weak_ptr<Planet> parentPlanet;
+    QVector2D relativePosition;
 
 public:
     Satellite(std::shared_ptr<Planet> parentPlanet, const std::string& name,
@@ -119,6 +120,7 @@ public:
     void calculateOrbitalPeriod(double centralObjectMass) override;
 
     std::shared_ptr<Planet> getParentPlanet() { return parentPlanet.lock(); }
+    QVector2D getRelativePosition() const { return relativePosition; }
 };
 
 #endif // SPACEOBJECTS_H
