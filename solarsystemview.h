@@ -18,13 +18,10 @@ private:
     QTimer* animationTimer;
 
     // Параметры масштабирования
-    double orbitScale;       // Масштаб для орбит (реальный)
-    double planetSizeScale;  // Увеличенный масштаб для размеров планет
-    double satelliteSizeScale; // Масштаб для спутников
-
-    // Минимальные размеры для видимости
-    double minPlanetSize;
-    double minSatelliteSize;
+    double orbitScale;
+    double satelliteOrbitScale;
+    double planetSizeScale;
+    double satelliteSizeScale;
 
     // Графические элементы
     QMap<std::string, QGraphicsEllipseItem*> orbitItems;
@@ -37,37 +34,37 @@ private:
     double timeSpeed;
 
     // Перемещение камеры
-    QPoint lastMousePoint;
-    bool isDragging;
+    QPoint lastMousePoint; // в данный момент
+    bool isDragging; // не нужно
 
     void createOrbits();
     void createPlanets();
     void createSatellites();
     void drawOrbit(const std::shared_ptr<OrbitalObject>& obj, const QColor& color);
+
     QPointF toSceneCoordinates(const QVector2D& position);
-    QPointF toSatelliteOrbitCoordinates(const QVector2D& relativePosition);
+    QPointF toSatelliteSceneCoordinates(const QVector2D& position);
+
     double calculatePlanetDisplaySize(double realRadius);
     double calculateSatelliteDisplaySize(double realRadius);
+    void calculateAutoScale();
+    double findFurthestOrbit();
 
 public:
     SolarSystemView(std::shared_ptr<SolarSystem> system, QWidget* parent = nullptr);
     ~SolarSystemView();
 
     void initializeView();
+    void rebuildScene();
     void updatePositions();
 
     double getTimeSpeed() { return timeSpeed; }
 
     void setTimeSpeed(double speed) { timeSpeed = speed; }
 
-    void setOrbitScale(double scale);
-    void setPlanetSizeScale(double scale);
-
 protected:
     void wheelEvent(QWheelEvent* event) override;
-    void mousePressEvent(QMouseEvent* event) override;
-    // void mouseMoveEvent(QMouseEvent* event) override;
-    void mouseReleaseEvent(QMouseEvent *event) override;
+    void resizeEvent(QResizeEvent* event) override;
 
 private slots:
     void animate();

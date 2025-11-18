@@ -29,11 +29,6 @@ private:
     QSlider* timeSpeedSlider;
     QLabel* timeSpeedLabel;
 
-    QSlider* sizeScaleSlider;
-    QLabel* sizeScaleLabel;
-
-    QSlider* distanceScaleSlider;
-    QLabel* distanceScaleLabel;
     QPushButton* resetViewButton;
 
 public:
@@ -42,8 +37,6 @@ public:
 
 private slots:
     void onTimeSpeedChanged(int value);
-    void onSizeScaleChanged(int value);
-    void onDistanceScaleChanged(int value);
     void onResetView();
 
 private:

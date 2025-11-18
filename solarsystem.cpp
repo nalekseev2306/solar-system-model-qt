@@ -162,12 +162,3 @@ std::vector<std::string> SolarSystemFabric::getAvailablePlanets()
     }
     return planets;
 }
-
-
-
-
-
-
-
-
-

@@ -6,10 +6,7 @@
 // SpaceObject
 SpaceObject::SpaceObject(const std::string& name, double mass,
                          double radius, const QColor& color):
-    name(name), mass(mass), radius(radius), color(color)
-{
-    this->setPosition(0.0, 0.0);
-}
+    name(name), mass(mass), radius(radius), color(color) {}
 
 
 // OrbitalObject
@@ -49,6 +46,11 @@ QVector2D OrbitalObject::applyOrbitalTransformations(QVector2D& orbitPlanePos)
 
 void OrbitalObject::updatePosition(double currentTime)
 {
+    // if (position.isNull())
+    // {
+    //     setPosition(0, 0);
+    // }
+
     double meanMotion = 2 * M_PI / orbitalPeriod;
     double meanAnomaly = meanMotion * currentTime;
     double eccentricAnomaly = solveKeplerEquation(meanAnomaly, eccentricity);
@@ -73,7 +75,10 @@ void OrbitalObject::calculateOrbitalPeriod(double centralObjectMass)
 Star::Star(const std::string& name, double mass,
            double radius, const QColor& color):
     SpaceObject(name, mass, radius, color),
-    coronaRadius(radius * 2.0), coronaColor(color) {}
+    coronaRadius(radius * 2.0), coronaColor(color)
+{
+    this->setPosition(0, 0);
+}
 
 
 // Planet
@@ -118,5 +123,5 @@ void Satellite::calculateOrbitalPeriod(double centralObjectMass)
 {
     const double G = 6.67430e-11;
     orbitalPeriod = 2 * M_PI * sqrt(pow(semiMajorAxis, 3) /
-                                    (G * (centralObjectMass + mass)));
+                        (G * (centralObjectMass + mass)));
 }
