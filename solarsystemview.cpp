@@ -20,7 +20,7 @@ SolarSystemView::SolarSystemView(const std::shared_ptr<SolarSystem> system,
     setTransformationAnchor(QGraphicsView::AnchorUnderMouse);
     setResizeAnchor(QGraphicsView::AnchorUnderMouse);
 
-    planetSizeScale = 0.07;
+    planetSizeScale = 0.07; // сделать один sizeScale
     satelliteSizeScale = 0.07;
 
     animationTimer = new QTimer(this);
@@ -47,7 +47,7 @@ void SolarSystemView::rebuildScene()
 
     createOrbits();
     createPlanets();
-    // createSatellites();
+    createSatellites();
 }
 
 void SolarSystemView::initializeView()
@@ -78,13 +78,13 @@ void SolarSystemView::createOrbits()
     auto sun = solarSystem->getSun();
     if (sun)
     {
-        double sunDisplaySize = 60 * (planetSizeScale * 1.1);
+        double sunDisplaySize = 60 * planetSizeScale;
 
         auto sunItem = new QGraphicsEllipseItem(-sunDisplaySize / 2, -sunDisplaySize / 2,
                                                 sunDisplaySize, sunDisplaySize);
         sunItem->setBrush(QBrush(sun->getColor()));
         sunItem->setPen(QPen(sun->getColor(), 1));
-        sunItem->setZValue(-100); // изменить на 100
+        sunItem->setZValue(100); // 100
         scene->addItem(sunItem);
 
         auto label = new QGraphicsSimpleTextItem("Солнце");
@@ -95,23 +95,51 @@ void SolarSystemView::createOrbits()
     }
 
     auto planets = solarSystem->getPlanets();
-    for (const auto& planet : planets)
+    for (const auto& planet: planets)
     {
-        drawOrbit(planet, planet->getColor()); // возможно стоит поменять цвет
+        drawPlanetOrbit(planet, planet->getColor());
+
+        auto satellites = planet->getSatellites();
+        for (const auto& satellite: satellites)
+        {
+            drawSatelliteOrbit(satellite, satellite->getColor());
+        }
     }
 }
 
-void SolarSystemView::drawOrbit(const std::shared_ptr<OrbitalObject>& obj,
-                                 const QColor& color)
+// стоит содать отдельный метод создания путей орбит, для сокращения кода
+void SolarSystemView::drawPlanetOrbit(const std::shared_ptr<OrbitalObject>& obj,
+                                      const QColor& color)
 {
-    if (!obj) return ;
+    if (!obj) return;
 
-    double a = obj->getSemiMajorAxis() * orbitScale;
-    double e = obj->getEccentricity();
-    double b = a * sqrt(1 - e * e);
+    auto tempObj = std::make_shared<OrbitalObject>(*obj);
 
-    QGraphicsEllipseItem* orbitItem = new QGraphicsEllipseItem(-a, -b, 2 * a, 2 * b);
+    QPainterPath orbitPath;
+    bool firstPoint = true;
+    int pointsCount = 180;
+    double orbitalPeriod = tempObj->getOrbitalPeriod();
 
+    for (int i = 0; i <= pointsCount; i++)
+    {
+        double timeFraction = static_cast<double>(i) / pointsCount;
+        double testTime = timeFraction * orbitalPeriod;
+
+        tempObj->updatePosition(testTime);
+        QPointF scenePoint = toSceneCoordinates(tempObj->getPosition());
+
+        if (firstPoint)
+        {
+            orbitPath.moveTo(scenePoint);
+            firstPoint = false;
+        }
+        else
+        {
+            orbitPath.lineTo(scenePoint);
+        }
+    }
+
+    QGraphicsPathItem* orbitItem = new QGraphicsPathItem(orbitPath);
     QPen orbitPen(color);
     orbitPen.setWidth(1);
     orbitPen.setStyle(Qt::DotLine);
@@ -120,6 +148,65 @@ void SolarSystemView::drawOrbit(const std::shared_ptr<OrbitalObject>& obj,
 
     scene->addItem(orbitItem);
     orbitItems[obj->getName()] = orbitItem;
+}
+
+void SolarSystemView::drawSatelliteOrbit(const std::shared_ptr<Satellite>& satellite,
+                                         const QColor& color)
+{
+    if (!satellite) return;
+
+    auto planet = satellite->getParentPlanet();
+    if (!planet) return;
+
+    auto tempSatellite = std::make_shared<Satellite>(*satellite);
+
+    QPainterPath orbitPath;
+    bool firstPoint = true;
+    int pointsCount = 90;
+    double orbitalPeriod = tempSatellite->getOrbitalPeriod();
+
+    for (int i = 0; i <= pointsCount; i++) {
+        double timeFraction = static_cast<double>(i) / pointsCount;
+        double testTime = timeFraction * orbitalPeriod;
+
+        tempSatellite->updatePosition(testTime);
+
+        QVector2D relativePos = tempSatellite->getPosition() - planet->getPosition();
+        double planetDisplaySize = calculatePlanetDisplaySize(planet->getRadius());
+        double planetSizeInOrbitUnits = planetDisplaySize / orbitScale;
+        double orbitRadius = relativePos.length() + planetSizeInOrbitUnits;
+
+        if (relativePos.length() > 0)
+        {
+            double scaleFactor = orbitRadius / (relativePos.length() *
+                                    std::log(satellite->getSemiMajorAxis() + 1) * 0.08);
+            QVector2D scaledRelativePos = relativePos * scaleFactor;
+            QPointF relativeScenePos = toSceneCoordinates(scaledRelativePos);
+
+            if (firstPoint)
+            {
+                orbitPath.moveTo(relativeScenePos);
+                firstPoint = false;
+            }
+            else
+            {
+                orbitPath.lineTo(relativeScenePos);
+            }
+        }
+
+    }
+
+    QGraphicsPathItem* orbitItem = new QGraphicsPathItem(orbitPath);
+    QPen orbitPen(color);
+    orbitPen.setWidth(1);
+    orbitPen.setStyle(Qt::DotLine);
+    orbitItem->setPen(orbitPen);
+    orbitItem->setZValue(-15); // -15
+
+    orbitItem->setPos(toSceneCoordinates(planet->getPosition()));
+
+    scene->addItem(orbitItem);
+    orbitItems[satellite->getName()] = orbitItem;
 }
 
 void SolarSystemView::createPlanets()
@@ -143,12 +230,13 @@ void SolarSystemView::createPlanets()
         auto label = new QGraphicsSimpleTextItem(QString::fromStdString(planet->getName()));
         label->setBrush(Qt::white);
         label->setZValue(20);
-        label->setPos(toSceneCoordinates(planet->getPosition()) + QPoint(8, 8));
+        label->setPos(toSceneCoordinates(planet->getPosition()) + QPoint(8.0, 8.0));
         scene->addItem(label);
         labelItems[planet->getName()] = label;
     }
 }
 
+// с новыми орбитами нужно вычислять новые позиции планет
 void SolarSystemView::createSatellites()
 {
     if (!solarSystem) return;
@@ -159,13 +247,24 @@ void SolarSystemView::createSatellites()
         auto satellites = planet->getSatellites();
         for (const auto& satellite : satellites)
         {
+            // засунуть этот код в отделбный метод
+            QVector2D satelliteRelativePos = satellite->getPosition() - planet->getPosition();
+            double planetDisplaySize = calculatePlanetDisplaySize(planet->getRadius());
+            double planetSizeInOrbitUnits = planetDisplaySize / orbitScale;
+            double orbitRadius = satelliteRelativePos.length() + planetSizeInOrbitUnits;
+            double scaleFactor = orbitRadius / (satelliteRelativePos.length() *
+                                    std::log(satellite->getSemiMajorAxis() + 1)* 0.08);
+            QVector2D scaledRelativePos = satelliteRelativePos * scaleFactor;
+            QPointF relativeScenePos = toSceneCoordinates(scaledRelativePos) + toSceneCoordinates(planet->getPosition());
+            // ...
+
             double satRadius = calculateSatelliteDisplaySize(satellite->getRadius());
             QGraphicsEllipseItem* satItem = new QGraphicsEllipseItem(
                 -satRadius / 2, -satRadius / 2, satRadius, satRadius);
 
             satItem->setBrush(satellite->getColor());
-            satItem->setPen(QPen(satellite->getColor(), 0.3));
-            satItem->setZValue(30);
+            satItem->setPen(QPen(satellite->getColor(), 1.0));
+            satItem->setZValue(10);
             satItem->setPos(toSatelliteSceneCoordinates(satellite->getPosition()));
 
             scene->addItem(satItem);
@@ -173,18 +272,13 @@ void SolarSystemView::createSatellites()
 
             // Лейблы для спутников
             auto satLabel = new QGraphicsSimpleTextItem(QString::fromStdString(satellite->getName()));
-
-            QVector2D satelliteRelativePos = satellite->getPosition() - planet->getPosition();
-            QPointF satelliteRelativeScenePos = toSatelliteSceneCoordinates(satelliteRelativePos);
-            QPointF satelliteScenePos = toSceneCoordinates(planet->getPosition()) + satelliteRelativeScenePos;
-
             satLabel->setBrush(Qt::white);
-            satLabel->setZValue(30);
-            satLabel->setPos(satelliteScenePos + QPointF(5.0, 5.0));
+            satLabel->setZValue(20);
+            satLabel->setPos(relativeScenePos + QPointF(5.0, 5.0));
 
             // Уменьшаем шрифт для спутников
             QFont font = satLabel->font();
-            font.setPointSizeF(7); // Меньший размер шрифта
+            font.setPointSizeF(7);
             satLabel->setFont(font);
 
             scene->addItem(satLabel);
@@ -217,20 +311,14 @@ void SolarSystemView::updatePositions()
         if (it != planetItems.end())
         {
             QGraphicsEllipseItem* item = it.value();
-            item->setPos(toSceneCoordinates(planet->getPosition()));
-
-            // Устанавливаем трансформацию для центрирования
-            // из-за тарнсформа возникают проблемы с начальным положением отображаемых планет
-            // QTransform transform;
-            // transform.translate(planetCenterPos.x(), planetCenterPos.y());
-            // item->setTransform(transform);
+            item->setPos(planetCenterPos);
         }
 
         auto labelIt = labelItems.find(planet->getName());
         if (labelIt != labelItems.end())
         {
             QGraphicsSimpleTextItem* label = labelIt.value();
-            label->setPos(planetCenterPos.x() + 8, planetCenterPos.y() + 8);
+            label->setPos(planetCenterPos + QPointF(8.0, 8.0));
         }
 
         // Обновляем спутники
@@ -239,23 +327,36 @@ void SolarSystemView::updatePositions()
         {
             satellite->updatePosition(currentTime);
 
+            // отдельный метод
             QVector2D satelliteRelativePos = satellite->getPosition() - planet->getPosition();
-            QPointF satelliteRelativeScenePos = toSatelliteSceneCoordinates(satelliteRelativePos);
-            QPointF satelliteScenePos = planetCenterPos + satelliteRelativeScenePos;
+            double planetDisplaySize = calculatePlanetDisplaySize(planet->getRadius());
+            double planetSizeInOrbitUnits = planetDisplaySize / orbitScale;
+            double orbitRadius = satelliteRelativePos.length() + planetSizeInOrbitUnits;
+            double scaleFactor = orbitRadius / (satelliteRelativePos.length() *
+                                    std::log(satellite->getSemiMajorAxis() + 1) * 0.08);
+            QVector2D scaledRelativePos = satelliteRelativePos * scaleFactor;
+            QPointF relativeScenePos = toSceneCoordinates(scaledRelativePos) + planetCenterPos;
+            // ...
 
             auto satIt = satelliteItems.find(satellite->getName());
             if (satIt != satelliteItems.end())
             {
                 QGraphicsEllipseItem* satItem = satIt.value();
-                double satRadius = satItem->rect().width() / 2;
-                satItem->setPos(satelliteScenePos.x() - satRadius, satelliteScenePos.y() - satRadius);
+                satItem->setPos(relativeScenePos);
             }
 
             auto satLabel = labelItems.find(satellite->getName());
             if (satLabel != labelItems.end())
             {
                 QGraphicsSimpleTextItem* label = satLabel.value();
-                label->setPos(satelliteScenePos + QPointF(5.0, 5.0));
+                label->setPos(relativeScenePos + QPointF(5.0, 5.0));
+            }
+
+            auto orbitIt = orbitItems.find(satellite->getName());
+            if (orbitIt != orbitItems.end())
+            {
+                QGraphicsPathItem* orbitItem = orbitIt.value();
+                orbitItem->setPos(planetCenterPos);
             }
         }
     }
@@ -325,8 +426,7 @@ void SolarSystemView::wheelEvent(QWheelEvent* event)
     }
 
     orbitScale = std::clamp(orbitScale, 1.0 / 2e10, 1.0 / 2e8);
-    // всё еще жёсткие проблемы с орбитами спутников
-    satelliteOrbitScale = std::clamp(satelliteOrbitScale, oldOrbitScale * 150, orbitScale * 15);
+    satelliteOrbitScale = std::clamp(satelliteOrbitScale, orbitScale * 9, orbitScale * 10);
 
     planetSizeScale = std::clamp(planetSizeScale, 0.05, 4.7);
     satelliteSizeScale = std::clamp(satelliteSizeScale, 0.05, 4.7);
