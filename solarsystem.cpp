@@ -17,10 +17,10 @@ void SolarSystem::initialize(bool includeSatellites)
         auto planet = fabric.createPlanet(planetName);
 
         planet->calculateOrbitalPeriod(sunMass);
-        planet->updatePosition(0);
+        // planet->updatePosition(0);
         planets.push_back(planet);
 
-        if(includeSatellites)
+        if (includeSatellites)
         {
             fabric.createSatellitesForPlanet(planet);
         }
@@ -106,14 +106,15 @@ std::shared_ptr<Planet> SolarSystemFabric::createPlanet(const OrbitalObjectData&
                                            data.sma, data.eccent, data.argOfPeri,
                                            data.color);
 
-    if (data.name == "Сатурн")
-    {
-        planet->setRingRadius(planet->getRadius() * 2.0);
-    }
-    else if (data.name == "Уран")
-    {
-        planet->setRingRadius(planet->getRadius() * 1.5);
-    }
+    // РЕАЛИЗАЦИЯ КОЛЕЦ ПОКА ПОД ВОПРОСОМ
+    // if (data.name == "Сатурн")
+    // {
+    //     planet->setRingRadius(planet->getRadius() * 2.0);
+    // }
+    // else if (data.name == "Уран")
+    // {
+    //     planet->setRingRadius(planet->getRadius() * 1.5);
+    // }
 
     return planet;
 }
@@ -126,7 +127,7 @@ std::shared_ptr<Satellite> SolarSystemFabric::createSatellite(const OrbitalObjec
 
     parentPlanet->addSatellite(satellite);
     satellite->calculateOrbitalPeriod(parentPlanet->getMass());
-    satellite->updatePosition(0);
+    // satellite->updatePosition(0);
 
     return satellite;
 }

@@ -30,6 +30,8 @@ private:
     QLabel* timeSpeedLabel;
 
     QPushButton* resetViewButton;
+    // кнопка отключения орбит
+    // кнопка отключения лейблов
 
 public:
     MainWindow(QWidget *parent = nullptr);

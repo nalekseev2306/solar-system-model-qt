@@ -19,7 +19,8 @@ OrbitalObject::OrbitalObject(const std::string& name, double mass,
 double OrbitalObject::solveKeplerEquation(double M, double e)
 {
     double E = M;
-    for (int i = 0; i < 10; i++) {
+    for (int i = 0; i < 10; i++)
+    {
         double delta = E - e * sin(E) - M;
         if (fabs(delta) < 1e-8) break;
         E = E - delta / (1 - e * cos(E));
@@ -46,18 +47,16 @@ QVector2D OrbitalObject::applyOrbitalTransformations(QVector2D& orbitPlanePos)
 
 void OrbitalObject::updatePosition(double currentTime)
 {
-    // if (position.isNull())
-    // {
-    //     setPosition(0, 0);
-    // }
-
     double meanMotion = 2 * M_PI / orbitalPeriod;
     double meanAnomaly = meanMotion * currentTime;
     double eccentricAnomaly = solveKeplerEquation(meanAnomaly, eccentricity);
 
     double trueAnomaly = 2 * atan(sqrt((1 + eccentricity) /
                         (1 - eccentricity)) * tan(eccentricAnomaly / 2));
-    if (trueAnomaly < 0) trueAnomaly += 2 * M_PI;
+    if (trueAnomaly < 0)
+    {
+        trueAnomaly += 2 * M_PI;
+    }
 
     QVector2D orbitPlanePos = calculatePositionFromTrueAnomaly(trueAnomaly);
     position = applyOrbitalTransformations(orbitPlanePos);
@@ -116,7 +115,8 @@ void Satellite::updatePosition(double currentTime)
 
     OrbitalObject::updatePosition(currentTime);
 
-    position = position + planet->getPosition();
+    relativePosition = position;
+    position = relativePosition + planet->getPosition();
 }
 
 void Satellite::calculateOrbitalPeriod(double centralObjectMass)

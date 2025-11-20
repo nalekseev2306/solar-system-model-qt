@@ -25,7 +25,8 @@ public:
 class SolarSystemFabric
 {
 private:
-    struct OrbitalObjectData {
+    struct OrbitalObjectData
+    {
         std::string name;
         double mass;
         double radius;
@@ -35,9 +36,7 @@ private:
         QColor color;
     };
 
-    // Данные планет
     static const std::unordered_map<std::string, OrbitalObjectData> planetData;
-    // Данные спутников по планетам
     static const std::unordered_map<std::string, std::vector<OrbitalObjectData>> satelliteData;
 
     std::shared_ptr<Star> createStar(const OrbitalObjectData& data);

@@ -19,12 +19,10 @@ private:
 
     // Параметры масштабирования
     double orbitScale;
-    double satelliteOrbitScale;
-    double planetSizeScale;
-    double satelliteSizeScale;
+    // double satelliteOrbitScale; // под вопросом
+    double objSizeScale;
 
     // Графические элементы
-    // QMap<std::string, QGraphicsEllipseItem*> orbitItems;
     QMap<std::string, QGraphicsPathItem*> orbitItems;
     QMap<std::string, QGraphicsEllipseItem*> planetItems;
     QMap<std::string, QGraphicsEllipseItem*> satelliteItems;
@@ -34,18 +32,14 @@ private:
     double currentTime;
     double timeSpeed;
 
-    // Перемещение камеры
-    QPoint lastMousePoint; // в данный момент
-    bool isDragging; // не нужно
-
     void createOrbits();
     void createPlanets();
     void createSatellites();
-    void drawPlanetOrbit(const std::shared_ptr<OrbitalObject>& obj, const QColor& color);
-    void drawSatelliteOrbit(const std::shared_ptr<Satellite>& satellite, const QColor& color);
+    void drawPlanetOrbit(const std::shared_ptr<Planet>& planet);
+    void drawSatelliteOrbit(const std::shared_ptr<Satellite>& satellite);
 
     QPointF toSceneCoordinates(const QVector2D& position);
-    QPointF toSatelliteSceneCoordinates(const QVector2D& position);
+    QPointF toSatelliteSceneCoordinates(const std::shared_ptr<Satellite>& satellite);
 
     double calculatePlanetDisplaySize(double realRadius);
     double calculateSatelliteDisplaySize(double realRadius);
