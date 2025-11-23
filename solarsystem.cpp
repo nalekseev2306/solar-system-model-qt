@@ -17,7 +17,6 @@ void SolarSystem::initialize(bool includeSatellites)
         auto planet = fabric.createPlanet(planetName);
 
         planet->calculateOrbitalPeriod(sunMass);
-        // planet->updatePosition(0);
         planets.push_back(planet);
 
         if (includeSatellites)

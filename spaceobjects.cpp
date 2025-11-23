@@ -83,8 +83,8 @@ Star::Star(const std::string& name, double mass,
 // Planet
 Planet::Planet(const std::string& name, double mass, double radius,
                double sma, double eccent, double argOfPeri, const QColor& color):
-    OrbitalObject(name, mass, radius, sma, eccent, argOfPeri, color),
-    ringRadius(0.0) {}
+    OrbitalObject(name, mass, radius, sma, eccent, argOfPeri, color) {}
+    // , ringRadius(0.0) {}
 
 void Planet::addSatellite(std::shared_ptr<Satellite> satellite)
 {
@@ -93,7 +93,7 @@ void Planet::addSatellite(std::shared_ptr<Satellite> satellite)
 
 void Planet::removeSatellite(std::shared_ptr<Satellite> satellite)
 {
-    auto it = std::find(satellites.begin(), satellites.end(), satellite);
+    auto it = find(satellites.begin(), satellites.end(), satellite);
     if (it != satellites.end())
     {
         satellites.erase(it);
@@ -125,3 +125,179 @@ void Satellite::calculateOrbitalPeriod(double centralObjectMass)
     orbitalPeriod = 2 * M_PI * sqrt(pow(semiMajorAxis, 3) /
                         (G * (centralObjectMass + mass)));
 }
+
+
+// Comet
+Comet::Comet(InitParams initParams, const QColor& color):
+    OrbitalObject(initParams.name, initParams.mass, initParams.radius,
+                    0, 0, 0, color),
+    initParams(initParams), periTime(0.0) {}
+
+void Comet::calculateOrbitParams(double centralObjectMass)
+{
+    const double G = 6.67430e-11;
+    QVector2D vecR = initParams.position;
+    QVector2D vecV = initParams.velocity;
+
+    double r = vecR.length();
+    double v = vecV.length();
+    speed = v;
+    double specificEnergy = (v * v) / 2.0 - (G * centralObjectMass) / r;
+
+    if (std::abs(specificEnergy - 1.0) < 1e-6)
+    {
+        orbitType = OrbitType::PARABOLIC;
+        eccentricity = 1.0;
+    }
+    else if (specificEnergy > 0)
+    {
+        orbitType = OrbitType::HYPERBOLIC;
+    }
+    else
+    {
+        orbitType = OrbitType::ELLIPTICAL;
+    }
+
+    if (orbitType != OrbitType::PARABOLIC)
+    {
+        semiMajorAxis = -G * centralObjectMass / (2.0 * specificEnergy);
+    }
+    else
+    {
+        semiMajorAxis = 1e20;
+    }
+
+    double h = std::abs(vecR.x() * vecV.y() - vecR.y() * vecV.x());
+    if (orbitType != OrbitType::PARABOLIC) {
+        eccentricity = sqrt(1 + 2.0 * (specificEnergy * h * h /
+                        (pow(G * centralObjectMass, 2))));
+    }
+
+    QVector2D vecE = ((v * v - G * centralObjectMass / r) * vecR -
+                        (vecR * vecV) * vecV) / (G * centralObjectMass);
+    argumentOfPeriapsis = atan2(vecE.y(), vecE.x());
+
+    calculateOrbitalPeriod(centralObjectMass);
+    position = initParams.position;
+}
+
+void Comet::calculateOrbitalPeriod(double centralObjectMass)
+{
+    const double G = 6.67430e-11;
+
+    switch (orbitType)
+    {
+    case OrbitType::ELLIPTICAL:
+        orbitalPeriod = 2 * M_PI * sqrt(pow(semiMajorAxis, 3) / (G * centralObjectMass));
+        break;
+
+    case OrbitType::PARABOLIC:
+        orbitalPeriod = 1e20;
+        break;
+
+    case OrbitType::HYPERBOLIC:
+        orbitalPeriod = 2 * M_PI * sqrt(pow(abs(semiMajorAxis), 3) / (G * centralObjectMass)) / 10.0;
+        break;
+    }
+}
+
+void Comet::updatePosition(double currentTime)
+{
+    const double MU = 1.3271e11;
+
+    switch (orbitType)
+    {
+    case OrbitType::ELLIPTICAL:
+    {
+        OrbitalObject::updatePosition(currentTime);
+        break;
+    }
+
+    case OrbitType::PARABOLIC:
+    {
+        double p = semiMajorAxis;
+        double M = sqrt(MU / (p * p * p)) * (currentTime - periTime);
+
+        double trueAnomaly = solveParabolicKeplerEquation(M);
+        double r = p / (1.0 + cos(trueAnomaly));
+        double x = r * cos(trueAnomaly);
+        double y = r * sin(trueAnomaly);
+
+        QVector2D orbitPlanePos(x, y);
+        position = OrbitalObject::applyOrbitalTransformations(orbitPlanePos);
+        break;
+    }
+
+    case OrbitType::HYPERBOLIC:
+    {
+        double a = semiMajorAxis;
+        double e = eccentricity;
+        double absA = abs(a);
+        double M = sqrt(MU / (absA * absA * absA)) * (currentTime - periTime);
+
+        double H = solveHyperbolicKeplerEquation(M, e);
+        double x = absA * (e - cosh(H));
+        double y = absA * sqrt(e * e - 1.0) * sinh(H);
+
+        QVector2D orbitPlanePos(x, y);
+        position = OrbitalObject::applyOrbitalTransformations(orbitPlanePos);
+        break;
+    }
+    }
+
+    periTime = currentTime;
+}
+
+double Comet::solveParabolicKeplerEquation(double M)
+{
+    // Решаем: tan(theta/2) + (1/3)*tan^3(theta/2) = M
+    double tanHalfTheta = M;
+    for (int i = 0; i < 10; i++)
+    {
+        double f = tanHalfTheta + (tanHalfTheta * tanHalfTheta * tanHalfTheta) / 3.0 - M;
+        double fp = 1.0 + tanHalfTheta * tanHalfTheta;
+        tanHalfTheta -= f / fp;
+    }
+    return 2.0 * atan(tanHalfTheta);
+}
+
+double Comet::solveHyperbolicKeplerEquation(double M, double e)
+{
+    // Решаем: e*sinh(H) - H = M
+    double H = M > 0 ? log(2.0 * M / e + 1.8) : -log(-2.0 * M / e + 1.8);
+    for (int i = 0; i < 10; i++)
+    {
+        double f = e * sinh(H) - H - M;
+        double fp = e * cosh(H) - 1.0;
+        H -= f / fp;
+    }
+    return H;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

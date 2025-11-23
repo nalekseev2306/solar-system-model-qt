@@ -19,12 +19,11 @@ protected:
     // Параметры отображения
     QVector2D position;
     QColor color;
-    double visualScale; // возможно не понадобится
 
 public:
     SpaceObject(const std::string& name, double mass,
                 double radius, const QColor& color = Qt::white);
-    virtual ~SpaceObject() = default;
+    ~SpaceObject() = default;
 
     std::string getName() { return name; }
     double getMass() { return mass; }
@@ -59,7 +58,7 @@ public:
     double getArgumentOfPeriapsis() { return argumentOfPeriapsis; }
     double getOrbitalPeriod() { return orbitalPeriod; }
 
-private:
+protected:
     double solveKeplerEquation(double M, double e);
     QVector2D calculatePositionFromTrueAnomaly(double trueAnomaly);
     QVector2D applyOrbitalTransformations(QVector2D& orbitPlanePos);
@@ -85,7 +84,7 @@ class Planet: public OrbitalObject
 {
 private:
     std::vector<std::shared_ptr<Satellite>> satellites;
-    double ringRadius;
+    // double ringRadius; // реализация под вопросом
 
 public:
     Planet(const std::string& name, double mass,
@@ -97,14 +96,13 @@ public:
     void removeSatellite(std::shared_ptr<Satellite> satellite);
 
     std::vector<std::shared_ptr<Satellite>> getSatellites() { return satellites; };
-    double getRingRadius() { return ringRadius; }
+    // double getRingRadius() { return ringRadius; }
 
-    void setRingRadius(double radius) { ringRadius = radius; }
+    // void setRingRadius(double radius) { ringRadius = radius; }
 };
 
 
-class Satellite: public OrbitalObject,
-                 public std::enable_shared_from_this<Satellite> // возможно стоит убрать
+class Satellite: public OrbitalObject
 {
 private:
     std::weak_ptr<Planet> parentPlanet;
@@ -121,6 +119,53 @@ public:
 
     std::shared_ptr<Planet> getParentPlanet() { return parentPlanet.lock(); }
     QVector2D getRelativePosition() const { return relativePosition; }
+};
+
+
+class Comet: public OrbitalObject
+{
+public:
+    struct InitParams
+    {
+        std::string name;
+        double mass;
+        double radius;
+        QVector2D position;
+        QVector2D velocity;
+    };
+
+private:
+    enum class OrbitType
+    {
+        ELLIPTICAL,
+        PARABOLIC,
+        HYPERBOLIC
+    };
+
+    double speed;
+    OrbitType orbitType;
+    InitParams initParams;
+    double periTime;
+    // double comaRadius;
+    // QColor tailColor;
+    // bool isActive;
+
+public:
+    Comet(InitParams initParams, const QColor& color = QColor(200, 230, 255));
+    ~Comet() = default;
+
+    void calculateOrbitParams(double centralObjectMass);
+
+    void updatePosition(double currentTime) override;
+    void calculateOrbitalPeriod(double centralObjectMass) override;
+
+    double getSpeed() { return speed; }
+    OrbitType getOrbitType() { return orbitType; }
+    void setSpeed(double value) { speed = value; }
+
+private:
+    double solveHyperbolicKeplerEquation(double M, double e);
+    double solveParabolicKeplerEquation(double M);
 };
 
 #endif // SPACEOBJECTS_H
