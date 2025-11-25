@@ -134,7 +134,6 @@ public:
         QVector2D velocity;
     };
 
-private:
     enum class OrbitType
     {
         ELLIPTICAL,
@@ -142,10 +141,11 @@ private:
         HYPERBOLIC
     };
 
+private:
     double speed;
     OrbitType orbitType;
     InitParams initParams;
-    double periTime;
+    double simulationTime;
     // double comaRadius;
     // QColor tailColor;
     // bool isActive;
@@ -160,8 +160,11 @@ public:
     void calculateOrbitalPeriod(double centralObjectMass) override;
 
     double getSpeed() { return speed; }
+    double getSimulationTime() { return simulationTime; }
     OrbitType getOrbitType() { return orbitType; }
+
     void setSpeed(double value) { speed = value; }
+    void setSimulationTime(double timeSpeed) {  simulationTime += 86400 * timeSpeed; }
 
 private:
     double solveHyperbolicKeplerEquation(double M, double e);

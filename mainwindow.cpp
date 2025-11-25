@@ -21,14 +21,30 @@ MainWindow::MainWindow(QWidget *parent):
     timeSpeedSlider->setRange(1, 9901);
     timeSpeedSlider->setValue(1);
 
-    resetViewButton = new QPushButton("Сброс вида", this);
+    // resetViewButton = new QPushButton("Сброс вида", this);
 
     controlLayout->addWidget(new QLabel("Скорость:", this));
     controlLayout->addWidget(timeSpeedSlider);
     controlLayout->addWidget(timeSpeedLabel);
-    controlLayout->addWidget(resetViewButton);
+    // controlLayout->addWidget(resetViewButton);
+
+    // добавил это
+    QHBoxLayout* cometControlLayout = new QHBoxLayout();
+    cometComboBox = new QComboBox(this);
+    // cometComboBox->addItem("Halley");
+    // cometComboBox->addItem("Hale-Bopp");
+    // cometComboBox->addItem("Hyperbolic");
+    // cometComboBox->addItem("Parabolic");
+    cometComboBox->addItem("Энке");
+    addCometButton = new QPushButton("Добавить комету", this);
+    removeCometButton = new QPushButton("Удалить комету", this);
+    cometControlLayout->addWidget(new QLabel("Кометы:", this));
+    cometControlLayout->addWidget(cometComboBox);
+    cometControlLayout->addWidget(addCometButton);
+    cometControlLayout->addWidget(removeCometButton);
 
     mainLayout->addLayout(controlLayout);
+    mainLayout->addLayout(cometControlLayout); // добавил это
     mainLayout->addWidget(solarSystemView);
     setCentralWidget(centralWidget);
 
@@ -36,7 +52,11 @@ MainWindow::MainWindow(QWidget *parent):
     resize(1600, 900);
 
     connect(timeSpeedSlider, &QSlider::valueChanged, this, &MainWindow::onTimeSpeedChanged);
-    connect(resetViewButton, &QPushButton::clicked, this, &MainWindow::onResetView);
+    // connect(resetViewButton, &QPushButton::clicked, this, &MainWindow::onResetView);
+
+    // добавил это
+    connect(addCometButton, &QPushButton::clicked, this, &MainWindow::onAddComet);
+    connect(removeCometButton, &QPushButton::clicked, this, &MainWindow::onRemoveComet);
 }
 
 MainWindow::~MainWindow()
@@ -51,9 +71,21 @@ void MainWindow::onTimeSpeedChanged(int value)
     timeSpeedLabel->setText(QString("Скорость времени: %1x").arg(speed + 0.99));
 }
 
-void MainWindow::onResetView()
+// void MainWindow::onResetView()
+// {
+//     timeSpeedSlider->setValue(1);
+//     solarSystemView->resetTransform();
+//     solarSystemView->centerOn(0, 0);
+// }
+
+// добавлено всё что ниже
+void MainWindow::onAddComet()
 {
-    timeSpeedSlider->setValue(1);
-    solarSystemView->resetTransform();
-    solarSystemView->centerOn(0, 0);
+    QString cometName = cometComboBox->currentText();
+    solarSystemView->addComet(cometName.toStdString());
+}
+
+void MainWindow::onRemoveComet()
+{
+    solarSystemView->removeComet();
 }

@@ -4,6 +4,7 @@
 #include <QMainWindow>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
+#include <QComboBox>
 #include <QPushButton>
 #include <QSlider>
 #include <QLabel>
@@ -29,9 +30,12 @@ private:
     QSlider* timeSpeedSlider;
     QLabel* timeSpeedLabel;
 
-    QPushButton* resetViewButton;
+    // QPushButton* resetViewButton;
     // кнопка отключения орбит
     // кнопка отключения лейблов
+    QComboBox* cometComboBox;
+    QPushButton* addCometButton;
+    QPushButton* removeCometButton;
 
 public:
     MainWindow(QWidget *parent = nullptr);
@@ -39,7 +43,9 @@ public:
 
 private slots:
     void onTimeSpeedChanged(int value);
-    void onResetView();
+    // void onResetView();
+    void onAddComet();
+    void onRemoveComet();
 
 private:
     Ui::MainWindow *ui;

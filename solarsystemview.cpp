@@ -38,6 +38,9 @@ void SolarSystemView::rebuildScene()
     satelliteItems.clear();
     labelItems.clear();
 
+    cometItems.clear(); // добавил эти 2 строки
+    cometLabelItems.clear();
+
     double furthestOrbit = findFurthestOrbit();
     double sceneSize = furthestOrbit * orbitScale * 2.5;
     scene->setSceneRect(-sceneSize / 2, -sceneSize / 2, sceneSize, sceneSize);
@@ -45,6 +48,8 @@ void SolarSystemView::rebuildScene()
     createOrbits();
     createPlanets();
     createSatellites();
+
+    createComets(); // это добавил
 }
 
 void SolarSystemView::initializeView()
@@ -101,6 +106,12 @@ void SolarSystemView::createOrbits()
         {
             drawSatelliteOrbit(satellite);
         }
+    }
+
+    auto comets = solarSystem->getComets();
+    for (const auto& comet: comets)
+    {
+        drawCometOrbit(comet);
     }
 }
 
@@ -192,6 +203,61 @@ void SolarSystemView::drawSatelliteOrbit(const std::shared_ptr<Satellite>& satel
     orbitItems[satellite->getName()] = orbitItem;
 }
 
+// стоит содать отдельный метод создания путей орбит, для сокращения кода
+void SolarSystemView::drawCometOrbit(const std::shared_ptr<Comet>& comet)
+{
+    if (!comet) return;
+
+    auto tmpComet = std::make_shared<Comet>(*comet);
+
+    QPainterPath orbitPath;
+    bool firstPoint = true;
+    int pointsCount = 360;
+
+    double timeRange;
+    switch (comet->getOrbitType())
+    {
+    case Comet::OrbitType::ELLIPTICAL:
+        timeRange = comet->getOrbitalPeriod();
+        break;
+    case Comet::OrbitType::PARABOLIC:
+        timeRange = 1e10;
+        break;
+    case Comet::OrbitType::HYPERBOLIC:
+        timeRange = 1e9;
+        break;
+    }
+
+    for (int i = 0; i <= pointsCount; i++)
+    {
+        double timeFrac = static_cast<double>(i) / pointsCount;
+        double testTime = timeFrac * timeRange;
+
+        tmpComet->updatePosition(testTime);
+        QPointF scenePoint = toSceneCoordinates(tmpComet->getPosition());
+
+        if (firstPoint)
+        {
+            orbitPath.moveTo(scenePoint);
+            firstPoint = false;
+        }
+        else
+        {
+            orbitPath.lineTo(scenePoint);
+        }
+    }
+
+    QGraphicsPathItem* orbitItem = new QGraphicsPathItem(orbitPath);
+    QPen orbitPen(QColor(150, 200, 255, 127));
+    orbitPen.setWidth(1);
+    orbitPen.setStyle(Qt::DashLine);
+    orbitItem->setPen(orbitPen);
+    orbitItem->setZValue(-9);
+
+    scene->addItem(orbitItem);
+    orbitItems[comet->getName()] = orbitItem;
+}
+
 void SolarSystemView::createPlanets()
 {
     if (!solarSystem) return ;
@@ -259,6 +325,81 @@ void SolarSystemView::createSatellites()
     }
 }
 
+// добавил это
+void SolarSystemView::createComets()
+{
+    auto comets = solarSystem->getComets();
+    for (const auto& comet: comets)
+    {
+        double radius = calculatePlanetDisplaySize(comet->getRadius());
+        QPointF scenePos = toSceneCoordinates(comet->getPosition());
+        QGraphicsEllipseItem* cometItem = new QGraphicsEllipseItem(
+            -radius/2, -radius/2, radius, radius);
+
+        cometItem->setBrush(comet->getColor());
+        cometItem->setPen(QPen(comet->getColor(), 1));
+        cometItem->setZValue(50);
+        cometItem->setPos(scenePos);
+
+        scene->addItem(cometItem);
+        cometItems[comet->getName()] = cometItem;
+
+        auto label = new QGraphicsSimpleTextItem(QString::fromStdString(comet->getName()));
+        label->setBrush(Qt::white);
+        label->setZValue(51);
+        label->setPos(scenePos + QPointF(5, 5));
+        scene->addItem(label);
+        cometLabelItems[comet->getName()] = label;
+    }
+}
+
+// добавил это
+void SolarSystemView::addComet(const std::string& name)
+{
+    solarSystem->addComet(name);
+    createComets();
+    rebuildScene();
+}
+
+// добавил это
+void SolarSystemView::addComet(const Comet::InitParams& params, const QColor& color)
+{
+    solarSystem->addComet(params, color);
+    createComets();
+    rebuildScene();
+}
+
+// добавил это
+void SolarSystemView::removeComet()
+{
+    auto comets = solarSystem->getComets();
+    if (!comets.empty())
+    {
+        auto lastComet = comets.back();
+        std::string name = lastComet->getName();
+
+        solarSystem->removeComet();
+
+        auto cometIt = cometItems.find(name);
+        if (cometIt != cometItems.end())
+        {
+            scene->removeItem(cometIt.value());
+            delete cometIt.value();
+            cometItems.erase(cometIt);
+        }
+
+        auto labelIt = cometLabelItems.find(name);
+        if (labelIt != cometLabelItems.end())
+        {
+            scene->removeItem(labelIt.value());
+            delete labelIt.value();
+            cometLabelItems.erase(labelIt);
+        }
+    }
+
+    rebuildScene();
+}
+
 QPointF SolarSystemView::toSceneCoordinates(const QVector2D& position)
 {
     return QPointF(position.x() * orbitScale, position.y() * orbitScale);
@@ -275,6 +416,32 @@ QPointF SolarSystemView::toSatelliteSceneCoordinates(const std::shared_ptr<Satel
                              std::log(satellite->getSemiMajorAxis() + 1) * 0.07);
     QVector2D scaledRelativePos = relativePos * scaleFactor;
     return toSceneCoordinates(scaledRelativePos);
+}
+
+// добавил это
+void SolarSystemView::updateComets()
+{
+    auto comets = solarSystem->getComets();
+    for (const auto& comet: comets)
+    {
+        comet->updatePosition(comet->getSimulationTime());
+        QPointF scenePos = toSceneCoordinates(comet->getPosition());
+
+        auto it = cometItems.find(comet->getName());
+        if (it != cometItems.end())
+        {
+            QGraphicsEllipseItem* item = it.value();
+            item->setPos(scenePos.x(), scenePos.y());
+        }
+
+        auto labelIt = cometLabelItems.find(comet->getName());
+        if (labelIt != cometLabelItems.end())
+        {
+            labelIt.value()->setPos(scenePos + QPointF(5, 5));
+        }
+
+        comet->setSimulationTime(timeSpeed);
+    }
 }
 
 void SolarSystemView::updatePositions()
@@ -327,6 +494,8 @@ void SolarSystemView::updatePositions()
             }
         }
     }
+
+    updateComets();
 }
 
 double SolarSystemView::findFurthestOrbit()

@@ -3,26 +3,69 @@
 
 
 // SolarSystem
-SolarSystem::SolarSystem(): sun(nullptr) {}
+SolarSystem::SolarSystem(): sun(nullptr)
+{
+    fabric = std::make_shared<SolarSystemFabric>();
+}
 
 void SolarSystem::initialize(bool includeSatellites)
 {
-    SolarSystemFabric fabric;
-
-    sun = fabric.createSun();
+    sun = fabric->createSun();
     double sunMass = sun->getMass();
 
-    for (const auto& planetName: fabric.getAvailablePlanets())
+    for (const auto& planetName: fabric->getAvailablePlanets())
     {
-        auto planet = fabric.createPlanet(planetName);
+        auto planet = fabric->createPlanet(planetName);
 
         planet->calculateOrbitalPeriod(sunMass);
         planets.push_back(planet);
 
         if (includeSatellites)
         {
-            fabric.createSatellitesForPlanet(planet);
+            fabric->createSatellitesForPlanet(planet);
         }
+    }
+}
+
+void SolarSystem::addComet(const std::string& name)
+{
+    for (const auto& comet: activeComets)
+    {
+        if (comet->getName() == name)
+        {
+            return ;
+        }
+    }
+
+    auto comet = fabric->createComet(name);
+    if (comet)
+    {
+        comet->calculateOrbitParams(sun->getMass());
+        activeComets.push_back(comet);
+    }
+}
+
+void SolarSystem::addComet(const Comet::InitParams& params,
+                                 const QColor& color)
+{
+    auto comet = fabric->createComet(params, color);
+    if (comet)
+    {
+        comet->calculateOrbitParams(sun->getMass());
+        activeComets.push_back(comet);
+    }
+}
+
+void SolarSystem::removeComet()
+{
+    activeComets.pop_back();
+}
+
+void SolarSystem::clearComets()
+{
+    while (!activeComets.empty())
+    {
+        removeComet();
     }
 }
 
@@ -94,6 +137,21 @@ SolarSystemFabric::satelliteData = {
     }
 };
 
+const std::unordered_map<std::string, SolarSystemFabric::CometData> SolarSystemFabric::cometData = {
+    // {"Halley", {"Halley", 2.2e14, 5500, QVector2D(2.7e12, 0),
+    //             QVector2D(0, 30000), Qt::white}},
+    // {"Hale-Bopp", {"Hale-Bopp", 1e15, 12000, QVector2D(3.6e12, 5e11),
+    //                QVector2D(-15000, 25000), QColor(200, 230, 255)}},
+    // {"Hyperbolic", {"Hyperbolic Comet", 5e13, 4000, QVector2D(5e12, 0),
+    //                 QVector2D(0, 80000), QColor(180, 220, 255)}},
+    // {"Parabolic", {"Parabolic Comet", 3e14, 7000, QVector2D(4e12, 0),
+    //                QVector2D(0, 45000), QColor(200, 255, 200)}},
+    // {"GreatComet", {"Great Comet", 1.5e15, 15000, QVector2D(6e12, 1e12),
+    //                 QVector2D(-20000, 30000), QColor(255, 220, 180)}},
+    {"Энке", {"Энке", 1.2e13, 2400, QVector2D(6.15e11, 0),
+               QVector2D(0, -7800), QColor(150, 200, 255)}}
+};
+
 std::shared_ptr<Star> SolarSystemFabric::createStar(const OrbitalObjectData& data)
 {
     return std::make_shared<Star>(data.name, data.mass, data.radius, data.color);
@@ -126,9 +184,36 @@ std::shared_ptr<Satellite> SolarSystemFabric::createSatellite(const OrbitalObjec
 
     parentPlanet->addSatellite(satellite);
     satellite->calculateOrbitalPeriod(parentPlanet->getMass());
-    // satellite->updatePosition(0);
 
     return satellite;
+}
+
+std::shared_ptr<Comet> SolarSystemFabric::createComet(const CometData& data)
+{
+    Comet::InitParams params;
+    params.name = data.name;
+    params.mass = data.mass;
+    params.radius = data.radius;
+    params.position = data.position;
+    params.velocity = data.velocity;
+    return std::make_shared<Comet>(params, data.color);
+}
+
+std::shared_ptr<Comet> SolarSystemFabric::createComet(const std::string& name)
+{
+    auto it = cometData.find(name);
+    if (it != cometData.end()) {
+        const auto& data = it->second;
+
+        return createComet(data);
+    }
+    return nullptr;
+}
+
+std::shared_ptr<Comet> SolarSystemFabric::createComet(const Comet::InitParams& params,
+                                                            const QColor& color)
+{
+    return std::make_shared<Comet>(params, color);
 }
 
 std::shared_ptr<Star> SolarSystemFabric::createSun()
@@ -162,4 +247,14 @@ std::vector<std::string> SolarSystemFabric::getAvailablePlanets()
         planets.push_back(pair.first);
     }
     return planets;
+}
+
+std::vector<std::string> SolarSystemFabric::getAvailableComets()
+{
+    std::vector<std::string> comets;
+    for (const auto& pair : cometData)
+    {
+        comets.push_back(pair.first);
+    }
+    return comets;
 }

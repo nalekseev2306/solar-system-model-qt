@@ -131,7 +131,7 @@ void Satellite::calculateOrbitalPeriod(double centralObjectMass)
 Comet::Comet(InitParams initParams, const QColor& color):
     OrbitalObject(initParams.name, initParams.mass, initParams.radius,
                     0, 0, 0, color),
-    initParams(initParams), periTime(0.0) {}
+    initParams(initParams), simulationTime(0.0) {}
 
 void Comet::calculateOrbitParams(double centralObjectMass)
 {
@@ -201,9 +201,10 @@ void Comet::calculateOrbitalPeriod(double centralObjectMass)
     }
 }
 
+// разобраться с позицией при создании, чтобы каждая комета была независимой
 void Comet::updatePosition(double currentTime)
 {
-    const double MU = 1.3271e11;
+    const double MU = 1.32712e20;
 
     switch (orbitType)
     {
@@ -216,7 +217,7 @@ void Comet::updatePosition(double currentTime)
     case OrbitType::PARABOLIC:
     {
         double p = semiMajorAxis;
-        double M = sqrt(MU / (p * p * p)) * (currentTime - periTime);
+        double M = sqrt(MU / (p * p * p)) * currentTime;
 
         double trueAnomaly = solveParabolicKeplerEquation(M);
         double r = p / (1.0 + cos(trueAnomaly));
@@ -233,19 +234,17 @@ void Comet::updatePosition(double currentTime)
         double a = semiMajorAxis;
         double e = eccentricity;
         double absA = abs(a);
-        double M = sqrt(MU / (absA * absA * absA)) * (currentTime - periTime);
+        double M = sqrt(MU / (absA * absA * absA)) * currentTime;
 
         double H = solveHyperbolicKeplerEquation(M, e);
-        double x = absA * (e - cosh(H));
-        double y = absA * sqrt(e * e - 1.0) * sinh(H);
+        double x = a * (e - cosh(H));
+        double y = a * sqrt(e * e - 1.0) * sinh(H);
 
         QVector2D orbitPlanePos(x, y);
         position = OrbitalObject::applyOrbitalTransformations(orbitPlanePos);
         break;
     }
     }
-
-    periTime = currentTime;
 }
 
 double Comet::solveParabolicKeplerEquation(double M)

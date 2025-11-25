@@ -28,6 +28,9 @@ private:
     QMap<std::string, QGraphicsEllipseItem*> satelliteItems;
     QMap<std::string, QGraphicsSimpleTextItem*> labelItems;
 
+    QMap<std::string, QGraphicsEllipseItem*> cometItems; // добавил эти 2 строки
+    QMap<std::string, QGraphicsSimpleTextItem*> cometLabelItems;
+
     // Время моделирования
     double currentTime;
     double timeSpeed;
@@ -37,6 +40,11 @@ private:
     void createSatellites();
     void drawPlanetOrbit(const std::shared_ptr<Planet>& planet);
     void drawSatelliteOrbit(const std::shared_ptr<Satellite>& satellite);
+
+    void drawCometOrbit(const std::shared_ptr<Comet>& comet); // добавил эту строку
+
+    void createComets(); // добавил эти 3 строки
+    void updateComets();
 
     QPointF toSceneCoordinates(const QVector2D& position);
     QPointF toSatelliteSceneCoordinates(const std::shared_ptr<Satellite>& satellite);
@@ -53,6 +61,11 @@ public:
     void initializeView();
     void rebuildScene();
     void updatePositions();
+
+    void addComet(const std::string& name); // добавил эти 3 строки
+    void addComet(const Comet::InitParams& params,
+                        const QColor& color = QColor(200, 230, 255));
+    void removeComet();
 
     double getTimeSpeed() { return timeSpeed; }
 
