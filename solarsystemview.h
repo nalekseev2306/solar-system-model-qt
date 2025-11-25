@@ -19,40 +19,25 @@ private:
 
     // Параметры масштабирования
     double orbitScale;
-    // double satelliteOrbitScale; // под вопросом
     double objSizeScale;
-
-    // Графические элементы
-    QMap<std::string, QGraphicsPathItem*> orbitItems;
-    QMap<std::string, QGraphicsEllipseItem*> planetItems;
-    QMap<std::string, QGraphicsEllipseItem*> satelliteItems;
-    QMap<std::string, QGraphicsSimpleTextItem*> labelItems;
-
-    QMap<std::string, QGraphicsEllipseItem*> cometItems; // добавил эти 2 строки
-    QMap<std::string, QGraphicsSimpleTextItem*> cometLabelItems;
+    // double satelliteOrbitScale; // под вопросом
 
     // Время моделирования
     double currentTime;
     double timeSpeed;
 
-    void createOrbits();
-    void createPlanets();
-    void createSatellites();
-    void drawPlanetOrbit(const std::shared_ptr<Planet>& planet);
-    void drawSatelliteOrbit(const std::shared_ptr<Satellite>& satellite);
+    // Параметры отображения
+    bool showLabels;
+    bool showOrbits;
 
-    void drawCometOrbit(const std::shared_ptr<Comet>& comet); // добавил эту строку
-
-    void createComets(); // добавил эти 3 строки
-    void updateComets();
-
-    QPointF toSceneCoordinates(const QVector2D& position);
-    QPointF toSatelliteSceneCoordinates(const std::shared_ptr<Satellite>& satellite);
-
-    double calculatePlanetDisplaySize(double realRadius);
-    double calculateSatelliteDisplaySize(double realRadius);
-    void calculateAutoScale();
-    double findFurthestOrbit();
+    // Графические элементы
+    QGraphicsSimpleTextItem* sunLabelItem;
+    QMap<std::string, QGraphicsPathItem*> orbitItems;
+    QMap<std::string, QGraphicsEllipseItem*> planetItems;
+    QMap<std::string, QGraphicsEllipseItem*> satelliteItems;
+    QMap<std::string, QGraphicsSimpleTextItem*> labelItems;
+    QMap<std::string, QGraphicsEllipseItem*> cometItems;
+    QMap<std::string, QGraphicsSimpleTextItem*> cometLabelItems;
 
 public:
     SolarSystemView(std::shared_ptr<SolarSystem> system, QWidget* parent = nullptr);
@@ -62,18 +47,44 @@ public:
     void rebuildScene();
     void updatePositions();
 
-    void addComet(const std::string& name); // добавил эти 3 строки
+    void addComet(const std::string& name);
     void addComet(const Comet::InitParams& params,
                         const QColor& color = QColor(200, 230, 255));
     void removeComet();
 
-    double getTimeSpeed() { return timeSpeed; }
+    void toggleLabels();
+    void toggleOrbits();
+    bool areLabelsVisible() { return showLabels; }
+    bool areOrbitsVisible() { return showOrbits; }
 
+    double getTimeSpeed() { return timeSpeed; }
     void setTimeSpeed(double speed) { timeSpeed = speed; }
+
+private:
+    QPointF toSceneCoordinates(const QVector2D& position);
+    QPointF toSatelliteSceneCoordinates(const std::shared_ptr<Satellite>& satellite);
+
+    double calculatePlanetDisplaySize(double realRadius);
+    double calculateSatelliteDisplaySize(double realRadius);
+    void calculateAutoScale();
+    double findFurthestOrbit();
+
+    void createPlanets();
+    void createSatellites();
+    void createComets();
+
+    void createOrbits();
+    void drawPlanetOrbit(const std::shared_ptr<Planet>& planet);
+    void drawSatelliteOrbit(const std::shared_ptr<Satellite>& satellite);
+    void drawCometOrbit(const std::shared_ptr<Comet>& comet);
+
+    void updateComets();
+
+    void updateLabelsVisibility();
+    void updateOrbitsVisibility();
 
 protected:
     void wheelEvent(QWheelEvent* event) override;
-    void resizeEvent(QResizeEvent* event) override;
 
 private slots:
     void animate();

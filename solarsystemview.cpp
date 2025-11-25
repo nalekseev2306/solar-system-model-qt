@@ -8,7 +8,8 @@
 
 SolarSystemView::SolarSystemView(const std::shared_ptr<SolarSystem> system,
                                  QWidget* parent):
-    QGraphicsView(parent), solarSystem(system), currentTime(0), timeSpeed(0.01)
+    QGraphicsView(parent), solarSystem(system), currentTime(0),
+    timeSpeed(0.01), showLabels(true), showOrbits(true)
 {
     scene = new QGraphicsScene(this);
     setScene(scene);
@@ -37,8 +38,7 @@ void SolarSystemView::rebuildScene()
     planetItems.clear();
     satelliteItems.clear();
     labelItems.clear();
-
-    cometItems.clear(); // добавил эти 2 строки
+    cometItems.clear();
     cometLabelItems.clear();
 
     double furthestOrbit = findFurthestOrbit();
@@ -48,8 +48,10 @@ void SolarSystemView::rebuildScene()
     createOrbits();
     createPlanets();
     createSatellites();
+    createComets();
 
-    createComets(); // это добавил
+    updateLabelsVisibility();
+    updateOrbitsVisibility();
 }
 
 void SolarSystemView::initializeView()
@@ -89,11 +91,11 @@ void SolarSystemView::createOrbits()
         sunItem->setZValue(100); // 100
         scene->addItem(sunItem);
 
-        auto label = new QGraphicsSimpleTextItem("Солнце");
-        label->setPos(-sunSize / 2, -sunSize / 2 - 15);
-        label->setBrush(Qt::white);
-        label->setZValue(100);
-        scene->addItem(label);
+        sunLabelItem = new QGraphicsSimpleTextItem("Солнце");
+        sunLabelItem->setPos(-sunSize / 2, -sunSize / 2 - 15);
+        sunLabelItem->setBrush(Qt::white);
+        sunLabelItem->setZValue(100);
+        scene->addItem(sunLabelItem);
     }
 
     auto planets = solarSystem->getPlanets();
@@ -325,7 +327,6 @@ void SolarSystemView::createSatellites()
     }
 }
 
-// добавил это
 void SolarSystemView::createComets()
 {
     auto comets = solarSystem->getComets();
@@ -353,7 +354,6 @@ void SolarSystemView::createComets()
     }
 }
 
-// добавил это
 void SolarSystemView::addComet(const std::string& name)
 {
     solarSystem->addComet(name);
@@ -361,7 +361,6 @@ void SolarSystemView::addComet(const std::string& name)
     rebuildScene();
 }
 
-// добавил это
 void SolarSystemView::addComet(const Comet::InitParams& params, const QColor& color)
 {
     solarSystem->addComet(params, color);
@@ -369,7 +368,6 @@ void SolarSystemView::addComet(const Comet::InitParams& params, const QColor& co
     rebuildScene();
 }
 
-// добавил это
 void SolarSystemView::removeComet()
 {
     auto comets = solarSystem->getComets();
@@ -418,7 +416,6 @@ QPointF SolarSystemView::toSatelliteSceneCoordinates(const std::shared_ptr<Satel
     return toSceneCoordinates(scaledRelativePos);
 }
 
-// добавил это
 void SolarSystemView::updateComets()
 {
     auto comets = solarSystem->getComets();
@@ -535,6 +532,41 @@ void SolarSystemView::calculateAutoScale()
     // satelliteOrbitScale = orbitScale * 15;
 }
 
+void SolarSystemView::updateLabelsVisibility()
+{
+    for (auto it = labelItems.begin(); it != labelItems.end(); it++)
+    {
+        it.value()->setVisible(showLabels);
+    }
+
+    for (auto it = cometLabelItems.begin(); it != cometLabelItems.end(); it++)
+    {
+        it.value()->setVisible(showLabels);
+    }
+
+    sunLabelItem->setVisible(showLabels);
+}
+
+void SolarSystemView::updateOrbitsVisibility()
+{
+    for (auto it = orbitItems.begin(); it != orbitItems.end(); it++)
+    {
+        it.value()->setVisible(showOrbits);
+    }
+}
+
+void SolarSystemView::toggleLabels()
+{
+    showLabels = !showLabels;
+    updateLabelsVisibility();
+}
+
+void SolarSystemView::toggleOrbits()
+{
+    showOrbits = !showOrbits;
+    updateOrbitsVisibility();
+}
+
 void SolarSystemView::animate()
 {
     currentTime += timeSpeed * 86400;
@@ -568,19 +600,4 @@ void SolarSystemView::wheelEvent(QWheelEvent* event)
     {
         rebuildScene();
     }
-}
-
-void SolarSystemView::resizeEvent(QResizeEvent* event)
-{
-    QGraphicsView::resizeEvent(event);
-
-    // if (solarSystem && solarSystem->getPlanets().size() > 0)
-    // {
-    //     QPointF oldCenter = mapToScene(viewport()->rect().center());
-
-    //     calculateAutoScale();
-    //     updateZoom();
-
-    //     centerOn(oldCenter);
-    // }
 }

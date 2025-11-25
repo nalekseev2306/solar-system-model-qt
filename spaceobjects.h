@@ -84,7 +84,6 @@ class Planet: public OrbitalObject
 {
 private:
     std::vector<std::shared_ptr<Satellite>> satellites;
-    // double ringRadius; // реализация под вопросом
 
 public:
     Planet(const std::string& name, double mass,
@@ -96,9 +95,6 @@ public:
     void removeSatellite(std::shared_ptr<Satellite> satellite);
 
     std::vector<std::shared_ptr<Satellite>> getSatellites() { return satellites; };
-    // double getRingRadius() { return ringRadius; }
-
-    // void setRingRadius(double radius) { ringRadius = radius; }
 };
 
 
@@ -145,19 +141,17 @@ private:
     double speed;
     OrbitType orbitType;
     InitParams initParams;
+
     double simulationTime;
-    // double comaRadius;
-    // QColor tailColor;
-    // bool isActive;
 
 public:
     Comet(InitParams initParams, const QColor& color = QColor(200, 230, 255));
     ~Comet() = default;
 
     void calculateOrbitParams(double centralObjectMass);
+    void calculateOrbitalPeriod(double centralObjectMass) override;
 
     void updatePosition(double currentTime) override;
-    void calculateOrbitalPeriod(double centralObjectMass) override;
 
     double getSpeed() { return speed; }
     double getSimulationTime() { return simulationTime; }

@@ -30,9 +30,9 @@ private:
     QSlider* timeSpeedSlider;
     QLabel* timeSpeedLabel;
 
-    // QPushButton* resetViewButton;
-    // кнопка отключения орбит
-    // кнопка отключения лейблов
+    QPushButton* toggleLabelsButton;
+    QPushButton* toggleOrbitsButton;
+
     QComboBox* cometComboBox;
     QPushButton* addCometButton;
     QPushButton* removeCometButton;
@@ -43,9 +43,10 @@ public:
 
 private slots:
     void onTimeSpeedChanged(int value);
-    // void onResetView();
     void onAddComet();
     void onRemoveComet();
+    void onToggleLabels();
+    void onToggleOrbits();
 
 private:
     Ui::MainWindow *ui;

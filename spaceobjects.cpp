@@ -84,7 +84,6 @@ Star::Star(const std::string& name, double mass,
 Planet::Planet(const std::string& name, double mass, double radius,
                double sma, double eccent, double argOfPeri, const QColor& color):
     OrbitalObject(name, mass, radius, sma, eccent, argOfPeri, color) {}
-    // , ringRadius(0.0) {}
 
 void Planet::addSatellite(std::shared_ptr<Satellite> satellite)
 {
@@ -201,7 +200,6 @@ void Comet::calculateOrbitalPeriod(double centralObjectMass)
     }
 }
 
-// разобраться с позицией при создании, чтобы каждая комета была независимой
 void Comet::updatePosition(double currentTime)
 {
     const double MU = 1.32712e20;
@@ -249,7 +247,6 @@ void Comet::updatePosition(double currentTime)
 
 double Comet::solveParabolicKeplerEquation(double M)
 {
-    // Решаем: tan(theta/2) + (1/3)*tan^3(theta/2) = M
     double tanHalfTheta = M;
     for (int i = 0; i < 10; i++)
     {
@@ -262,7 +259,6 @@ double Comet::solveParabolicKeplerEquation(double M)
 
 double Comet::solveHyperbolicKeplerEquation(double M, double e)
 {
-    // Решаем: e*sinh(H) - H = M
     double H = M > 0 ? log(2.0 * M / e + 1.8) : -log(-2.0 * M / e + 1.8);
     for (int i = 0; i < 10; i++)
     {
@@ -272,31 +268,3 @@ double Comet::solveHyperbolicKeplerEquation(double M, double e)
     }
     return H;
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

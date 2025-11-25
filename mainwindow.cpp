@@ -21,12 +21,14 @@ MainWindow::MainWindow(QWidget *parent):
     timeSpeedSlider->setRange(1, 9901);
     timeSpeedSlider->setValue(1);
 
-    // resetViewButton = new QPushButton("Сброс вида", this);
+    toggleLabelsButton = new QPushButton("Лейблы: ВКЛ", this);
+    toggleOrbitsButton = new QPushButton("Орбиты: ВКЛ", this);
 
     controlLayout->addWidget(new QLabel("Скорость:", this));
     controlLayout->addWidget(timeSpeedSlider);
     controlLayout->addWidget(timeSpeedLabel);
-    // controlLayout->addWidget(resetViewButton);
+    controlLayout->addWidget(toggleLabelsButton);
+    controlLayout->addWidget(toggleOrbitsButton);
 
     // добавил это
     QHBoxLayout* cometControlLayout = new QHBoxLayout();
@@ -52,11 +54,10 @@ MainWindow::MainWindow(QWidget *parent):
     resize(1600, 900);
 
     connect(timeSpeedSlider, &QSlider::valueChanged, this, &MainWindow::onTimeSpeedChanged);
-    // connect(resetViewButton, &QPushButton::clicked, this, &MainWindow::onResetView);
-
-    // добавил это
     connect(addCometButton, &QPushButton::clicked, this, &MainWindow::onAddComet);
     connect(removeCometButton, &QPushButton::clicked, this, &MainWindow::onRemoveComet);
+    connect(toggleLabelsButton, &QPushButton::clicked, this, &MainWindow::onToggleLabels);
+    connect(toggleOrbitsButton, &QPushButton::clicked, this, &MainWindow::onToggleOrbits);
 }
 
 MainWindow::~MainWindow()
@@ -71,13 +72,6 @@ void MainWindow::onTimeSpeedChanged(int value)
     timeSpeedLabel->setText(QString("Скорость времени: %1x").arg(speed + 0.99));
 }
 
-// void MainWindow::onResetView()
-// {
-//     timeSpeedSlider->setValue(1);
-//     solarSystemView->resetTransform();
-//     solarSystemView->centerOn(0, 0);
-// }
-
 // добавлено всё что ниже
 void MainWindow::onAddComet()
 {
@@ -88,4 +82,18 @@ void MainWindow::onAddComet()
 void MainWindow::onRemoveComet()
 {
     solarSystemView->removeComet();
+}
+
+void MainWindow::onToggleLabels()
+{
+    solarSystemView->toggleLabels();
+    toggleLabelsButton->setText(
+        solarSystemView->areLabelsVisible() ? "Лейблы: ВКЛ": "Лейблы: ВЫКЛ");
+}
+
+void MainWindow::onToggleOrbits()
+{
+    solarSystemView->toggleOrbits();
+    toggleOrbitsButton->setText(
+        solarSystemView->areOrbitsVisible() ? "Орбиты: ВКЛ": "Орбиты: ВЫКЛ");
 }
