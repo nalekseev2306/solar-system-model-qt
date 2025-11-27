@@ -22,6 +22,7 @@ public:
     void addComet(const Comet::InitParams& params,
                         const QColor& color = QColor(200, 230, 255));
     void removeComet();
+    void removeComet(const std::string& name);
     void clearComets();
 
     std::shared_ptr<Star> getSun() { return sun; }

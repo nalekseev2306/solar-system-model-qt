@@ -308,7 +308,7 @@ void SolarSystemView::createSatellites()
 
             satItem->setBrush(satellite->getColor());
             satItem->setPen(QPen(satellite->getColor(), 1));
-            satItem->setZValue(10);
+            satItem->setZValue(9);
             satItem->setPos(relativeScenePos);
 
             scene->addItem(satItem);
@@ -316,7 +316,7 @@ void SolarSystemView::createSatellites()
 
             auto satLabel = new QGraphicsSimpleTextItem(QString::fromStdString(satellite->getName()));
             satLabel->setBrush(Qt::white);
-            satLabel->setZValue(20);
+            satLabel->setZValue(19);
             satLabel->setPos(relativeScenePos + QPointF(5.0, 5.0));
 
             QFont font = satLabel->font();
@@ -370,24 +370,36 @@ void SolarSystemView::removeComet()
     {
         auto lastComet = comets.back();
         std::string name = lastComet->getName();
+        removeComet(name);
+    }
+}
 
-        solarSystem->removeComet();
+void SolarSystemView::removeComet(const std::string& name)
+{
+    solarSystem->removeComet(name);
 
-        auto cometIt = cometItems.find(name);
-        if (cometIt != cometItems.end())
-        {
-            scene->removeItem(cometIt.value());
-            delete cometIt.value();
-            cometItems.erase(cometIt);
-        }
+    auto cometIt = cometItems.find(name);
+    if (cometIt != cometItems.end())
+    {
+        scene->removeItem(cometIt.value());
+        delete cometIt.value();
+        cometItems.erase(cometIt);
+    }
 
-        auto labelIt = cometLabelItems.find(name);
-        if (labelIt != cometLabelItems.end())
-        {
-            scene->removeItem(labelIt.value());
-            delete labelIt.value();
-            cometLabelItems.erase(labelIt);
-        }
+    auto labelIt = cometLabelItems.find(name);
+    if (labelIt != cometLabelItems.end())
+    {
+        scene->removeItem(labelIt.value());
+        delete labelIt.value();
+        cometLabelItems.erase(labelIt);
+    }
+
+    auto orbitIt = orbitItems.find(name);
+    if (orbitIt != orbitItems.end())
+    {
+        scene->removeItem(orbitIt.value());
+        delete orbitIt.value();
+        orbitItems.erase(orbitIt);
     }
 
     rebuildScene();
@@ -418,6 +430,13 @@ void SolarSystemView::updateComets()
     {
         comet->updatePosition(comet->getSimulationTime());
         QPointF scenePos = toSceneCoordinates(comet->getPosition());
+
+        if (comet->getOrbitType() != Comet::OrbitType::ELLIPTICAL
+            && (abs(scenePos.x()) > 1e13 * orbitScale || abs(scenePos.y()) > 1e13 * orbitScale))
+        {
+            removeComet(comet->getName());
+            continue;
+        }
 
         auto it = cometItems.find(comet->getName());
         if (it != cometItems.end())

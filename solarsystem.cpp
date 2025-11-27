@@ -43,6 +43,19 @@ void SolarSystem::removeComet()
     activeComets.pop_back();
 }
 
+void SolarSystem::removeComet(const std::string& name)
+{
+    auto it = find_if(activeComets.begin(), activeComets.end(),
+                       [&name](const std::shared_ptr<Comet>& comet) {
+                            return comet->getName() == name;
+                       });
+
+    if (it != activeComets.end())
+    {
+        activeComets.erase(it);
+    }
+}
+
 void SolarSystem::clearComets()
 {
     while (!activeComets.empty())
