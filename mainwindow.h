@@ -44,17 +44,25 @@ private:
     QPushButton* createCometButton;
     QPushButton* randomCometButton;
     QPushButton* removeCometButton;
-
     int cometCounter = 1;
+
+    QWidget* floatingCometPanel;
+    QPushButton* toggleCometPanelButton;
+    bool cometPanelVisible;
 
 public:
     MainWindow(QWidget *parent = nullptr);
     ~MainWindow();
 
+protected:
+    void resizeEvent(QResizeEvent* event) override;
+
 private slots:
     void onTimeSpeedChanged(int value);
     void onToggleLabels();
     void onToggleOrbits();
+    void onToggleCometPanel();
+
     void onCreateComet();
     void onCreateRandomComet();
     void onRemoveComet();

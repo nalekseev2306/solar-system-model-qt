@@ -33,39 +33,77 @@ MainWindow::MainWindow(QWidget *parent):
 
     toggleLabelsButton = new QPushButton("Лейблы: ВКЛ", this);
     toggleOrbitsButton = new QPushButton("Орбиты: ВКЛ", this);
+    toggleCometPanelButton = new QPushButton("▶ Кометы", this);
 
     controlLayout->addWidget(new QLabel("Скорость:", this));
     controlLayout->addWidget(timeSpeedSlider);
     controlLayout->addWidget(timeSpeedLabel);
     controlLayout->addWidget(toggleLabelsButton);
     controlLayout->addWidget(toggleOrbitsButton);
+    controlLayout->addWidget(toggleCometPanelButton);
 
-    QGroupBox* cometGroup = new QGroupBox("Создать комету", this);
-    QHBoxLayout* cometLayout = new QHBoxLayout(cometGroup);
+    mainLayout->addLayout(controlLayout);
+    mainLayout->addWidget(solarSystemView);
+    setCentralWidget(centralWidget);
 
+    floatingCometPanel = new QWidget(solarSystemView);
+    floatingCometPanel->setWindowFlags(Qt::Tool | Qt::FramelessWindowHint);
+    floatingCometPanel->setStyleSheet(
+        "QWidget {"
+        "    background-color: rgba(50, 50, 50, 220);"
+        "    border: 2px solid #666;"
+        "    border-radius: 8px;"
+        "    padding: 5px;"
+        "}"
+        "QLabel { color: white; }"
+        "QPushButton {"
+        "    background-color: #5A5A5A;"
+        "    color: white;"
+        "    border: 1px solid #777;"
+        "    border-radius: 4px;"
+        "    padding: 5px;"
+        "}"
+        "QPushButton:hover {"
+        "    background-color: #6A6A6A;"
+        "}"
+        "QLineEdit, QDoubleSpinBox {"
+        "    background-color: rgba(50, 50, 50, 220);"
+        "    border: 1px solid #777;"
+        "    border-radius: 3px;"
+        "    padding: 2px;"
+        "}"
+        );
+
+    QVBoxLayout* floatingLayout = new QVBoxLayout(floatingCometPanel);
+
+    QLabel* panelTitle = new QLabel("Создание комет", floatingCometPanel);
+    panelTitle->setStyleSheet("font-weight: bold; font-size: 12pt; color: white;");
+    floatingLayout->addWidget(panelTitle);
+
+    QHBoxLayout* cometLayout = new QHBoxLayout();
     QFormLayout* formLayout = new QFormLayout();
 
-    cometNameEdit = new QLineEdit(this);
+    cometNameEdit = new QLineEdit(floatingCometPanel);
     cometNameEdit->setPlaceholderText("Автоимя");
     formLayout->addRow("Имя:", cometNameEdit);
 
-    massSpinBox = new QDoubleSpinBox(this);
+    massSpinBox = new QDoubleSpinBox(floatingCometPanel);
     massSpinBox->setRange(1e-8, 1e-3);
-    massSpinBox->setValue(5e-4);
-    massSpinBox->setDecimals(10);
-    massSpinBox->setSingleStep(1e-7);
+    massSpinBox->setValue(5e-5);
+    massSpinBox->setDecimals(8);
+    massSpinBox->setSingleStep(5e-7);
     massSpinBox->setSuffix(" массы Земли");
     formLayout->addRow("Масса:", massSpinBox);
 
-    radiusSpinBox = new QDoubleSpinBox(this);
+    radiusSpinBox = new QDoubleSpinBox(floatingCometPanel);
     radiusSpinBox->setRange(1e-5, 1e-2);
     radiusSpinBox->setValue(5e-4);
-    radiusSpinBox->setDecimals(6);
-    radiusSpinBox->setSingleStep(1e-5);
+    radiusSpinBox->setDecimals(5);
+    radiusSpinBox->setSingleStep(1e-4);
     radiusSpinBox->setSuffix(" радиуса Земли");
     formLayout->addRow("Радиус:", radiusSpinBox);
 
-    posXSpinBox = new QDoubleSpinBox(this);
+    posXSpinBox = new QDoubleSpinBox(floatingCometPanel);
     posXSpinBox->setRange(-50, 50);
     posXSpinBox->setValue(2.0);
     posXSpinBox->setDecimals(2);
@@ -73,7 +111,7 @@ MainWindow::MainWindow(QWidget *parent):
     posXSpinBox->setSuffix(" а.е.");
     formLayout->addRow("Позиция X:", posXSpinBox);
 
-    posYSpinBox = new QDoubleSpinBox(this);
+    posYSpinBox = new QDoubleSpinBox(floatingCometPanel);
     posYSpinBox->setRange(-50, 50);
     posYSpinBox->setValue(0);
     posYSpinBox->setDecimals(2);
@@ -81,7 +119,7 @@ MainWindow::MainWindow(QWidget *parent):
     posYSpinBox->setSuffix(" а.е.");
     formLayout->addRow("Позиция Y:", posYSpinBox);
 
-    velXSpinBox = new QDoubleSpinBox(this);
+    velXSpinBox = new QDoubleSpinBox(floatingCometPanel);
     velXSpinBox->setRange(-100, 100);
     velXSpinBox->setValue(0);
     velXSpinBox->setDecimals(1);
@@ -89,7 +127,7 @@ MainWindow::MainWindow(QWidget *parent):
     velXSpinBox->setSuffix(" км/с");
     formLayout->addRow("Скорость X:", velXSpinBox);
 
-    velYSpinBox = new QDoubleSpinBox(this);
+    velYSpinBox = new QDoubleSpinBox(floatingCometPanel);
     velYSpinBox->setRange(-100, 100);
     velYSpinBox->setValue(20);
     velYSpinBox->setDecimals(1);
@@ -100,20 +138,19 @@ MainWindow::MainWindow(QWidget *parent):
     cometLayout->addLayout(formLayout);
 
     QVBoxLayout* buttonLayout = new QVBoxLayout();
-    createCometButton = new QPushButton("Создать комету", this);
-    randomCometButton = new QPushButton("Случайная комета", this);
-    removeCometButton = new QPushButton("Удалить комету", this);
+    createCometButton = new QPushButton("Создать комету", floatingCometPanel);
+    randomCometButton = new QPushButton("Случайная комета", floatingCometPanel);
+    removeCometButton = new QPushButton("Удалить комету", floatingCometPanel);
     buttonLayout->addWidget(createCometButton);
     buttonLayout->addWidget(randomCometButton);
     buttonLayout->addWidget(removeCometButton);
-    buttonLayout->addStretch();
 
     cometLayout->addLayout(buttonLayout);
+    floatingLayout->addLayout(cometLayout);
 
-    mainLayout->addLayout(controlLayout);
-    mainLayout->addWidget(cometGroup); // добавил это
-    mainLayout->addWidget(solarSystemView);
-    setCentralWidget(centralWidget);
+    floatingCometPanel->setFixedSize(500, 300);
+    floatingCometPanel->move(1025, 70);
+    cometPanelVisible = false;
 
     setWindowTitle("Солнечная система");
     resize(1600, 900);
@@ -121,6 +158,7 @@ MainWindow::MainWindow(QWidget *parent):
     connect(timeSpeedSlider, &QSlider::valueChanged, this, &MainWindow::onTimeSpeedChanged);
     connect(toggleLabelsButton, &QPushButton::clicked, this, &MainWindow::onToggleLabels);
     connect(toggleOrbitsButton, &QPushButton::clicked, this, &MainWindow::onToggleOrbits);
+    connect(toggleCometPanelButton, &QPushButton::clicked, this, &MainWindow::onToggleCometPanel);
     connect(createCometButton, &QPushButton::clicked, this, &MainWindow::onCreateComet);
     connect(randomCometButton, &QPushButton::clicked, this, &MainWindow::onCreateRandomComet);
     connect(removeCometButton, &QPushButton::clicked, this, &MainWindow::onRemoveComet);
@@ -201,4 +239,41 @@ void MainWindow::onCreateRandomComet()
 void MainWindow::onRemoveComet()
 {
     solarSystemView->removeComet();
+}
+
+void MainWindow::onToggleCometPanel()
+{
+    cometPanelVisible = !cometPanelVisible;
+    floatingCometPanel->setVisible(cometPanelVisible);
+
+    if (cometPanelVisible)
+    {
+        QPoint viewPos = solarSystemView->mapToGlobal(QPoint(0, 0));
+        QSize viewSize = solarSystemView->size();
+
+        int x = viewPos.x() + viewSize.width() - floatingCometPanel->width() - 14;
+        int y = viewPos.y() + 2;
+
+        toggleCometPanelButton->setText("▼ Кометы");
+        floatingCometPanel->move(x, y);
+    }
+    else
+    {
+        toggleCometPanelButton->setText("▶ Кометы");
+    }
+}
+
+void MainWindow::resizeEvent(QResizeEvent* event)
+{
+    QMainWindow::resizeEvent(event);
+    if (cometPanelVisible)
+    {
+        QPoint viewPos = solarSystemView->mapToGlobal(QPoint(0, 0));
+        QSize viewSize = solarSystemView->size();
+
+        int x = viewPos.x() + viewSize.width() - floatingCometPanel->width() - 14;
+        int y = viewPos.y() + 2;
+
+        floatingCometPanel->move(x, y);
+    }
 }
