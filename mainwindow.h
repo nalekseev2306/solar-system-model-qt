@@ -8,6 +8,7 @@
 #include <QPushButton>
 #include <QSlider>
 #include <QLabel>
+#include <QDoubleSpinBox>
 #include "solarsystemview.h"
 #include "solarsystem.h"
 
@@ -33,9 +34,18 @@ private:
     QPushButton* toggleLabelsButton;
     QPushButton* toggleOrbitsButton;
 
-    QComboBox* cometComboBox;
-    QPushButton* addCometButton;
+    QLineEdit* cometNameEdit;
+    QDoubleSpinBox* massSpinBox;
+    QDoubleSpinBox* radiusSpinBox;
+    QDoubleSpinBox* posXSpinBox;
+    QDoubleSpinBox* posYSpinBox;
+    QDoubleSpinBox* velXSpinBox;
+    QDoubleSpinBox* velYSpinBox;
+    QPushButton* createCometButton;
+    QPushButton* randomCometButton;
     QPushButton* removeCometButton;
+
+    int cometCounter = 1;
 
 public:
     MainWindow(QWidget *parent = nullptr);
@@ -43,10 +53,11 @@ public:
 
 private slots:
     void onTimeSpeedChanged(int value);
-    void onAddComet();
-    void onRemoveComet();
     void onToggleLabels();
     void onToggleOrbits();
+    void onCreateComet();
+    void onCreateRandomComet();
+    void onRemoveComet();
 
 private:
     Ui::MainWindow *ui;

@@ -19,7 +19,6 @@ public:
     ~SolarSystem() = default;
 
     void initialize(bool includeSatellites = true);
-    void addComet(const std::string& name); // тест
     void addComet(const Comet::InitParams& params,
                         const QColor& color = QColor(200, 230, 255));
     void removeComet();
@@ -58,8 +57,6 @@ private:
     static const std::unordered_map<std::string, OrbitalObjectData> planetData;
     static const std::unordered_map<std::string, std::vector<OrbitalObjectData>> satelliteData;
 
-    static const std::unordered_map<std::string, CometData> cometData; // для теста, остальные даныне сами моделируем
-
     std::shared_ptr<Star> createStar(const OrbitalObjectData& data);
     std::shared_ptr<Planet> createPlanet(const OrbitalObjectData& data);
     std::shared_ptr<Satellite> createSatellite(const OrbitalObjectData& data,
@@ -73,13 +70,10 @@ public:
     std::shared_ptr<Star> createSun();
     std::shared_ptr<Planet> createPlanet(const std::string& name);
     void createSatellitesForPlanet(std::shared_ptr<Planet> planet);
-
-    std::shared_ptr<Comet> createComet(const std::string& name); // Создание кометы по имени для теста
     std::shared_ptr<Comet> createComet(const Comet::InitParams& params,
                                              const QColor& color = QColor(200, 230, 255));
 
     std::vector<std::string> getAvailablePlanets();
-    std::vector<std::string> getAvailableComets(); // для теста
 };
 
 #endif // SOLARSYSTEM_H

@@ -31,7 +31,6 @@ private:
     bool showOrbits;
 
     // Графические элементы
-    QGraphicsSimpleTextItem* sunLabelItem;
     QMap<std::string, QGraphicsPathItem*> orbitItems;
     QMap<std::string, QGraphicsEllipseItem*> planetItems;
     QMap<std::string, QGraphicsEllipseItem*> satelliteItems;
@@ -47,7 +46,6 @@ public:
     void rebuildScene();
     void updatePositions();
 
-    void addComet(const std::string& name);
     void addComet(const Comet::InitParams& params,
                         const QColor& color = QColor(200, 230, 255));
     void removeComet();

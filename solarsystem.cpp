@@ -27,24 +27,6 @@ void SolarSystem::initialize(bool includeSatellites)
     }
 }
 
-void SolarSystem::addComet(const std::string& name)
-{
-    for (const auto& comet: activeComets)
-    {
-        if (comet->getName() == name)
-        {
-            return ;
-        }
-    }
-
-    auto comet = fabric->createComet(name);
-    if (comet)
-    {
-        comet->calculateOrbitParams(sun->getMass());
-        activeComets.push_back(comet);
-    }
-}
-
 void SolarSystem::addComet(const Comet::InitParams& params,
                                  const QColor& color)
 {
@@ -137,21 +119,6 @@ SolarSystemFabric::satelliteData = {
     }
 };
 
-const std::unordered_map<std::string, SolarSystemFabric::CometData> SolarSystemFabric::cometData = {
-    // {"Halley", {"Halley", 2.2e14, 5500, QVector2D(2.7e12, 0),
-    //             QVector2D(0, 30000), Qt::white}},
-    // {"Hale-Bopp", {"Hale-Bopp", 1e15, 12000, QVector2D(3.6e12, 5e11),
-    //                QVector2D(-15000, 25000), QColor(200, 230, 255)}},
-    // {"Hyperbolic", {"Hyperbolic Comet", 5e13, 4000, QVector2D(5e12, 0),
-    //                 QVector2D(0, 80000), QColor(180, 220, 255)}},
-    // {"Parabolic", {"Parabolic Comet", 3e14, 7000, QVector2D(4e12, 0),
-    //                QVector2D(0, 45000), QColor(200, 255, 200)}},
-    // {"GreatComet", {"Great Comet", 1.5e15, 15000, QVector2D(6e12, 1e12),
-    //                 QVector2D(-20000, 30000), QColor(255, 220, 180)}},
-    {"Энке", {"Энке", 1.2e13, 2400, QVector2D(6.15e11, 0),
-               QVector2D(0, -7800), QColor(150, 200, 255)}}
-};
-
 std::shared_ptr<Star> SolarSystemFabric::createStar(const OrbitalObjectData& data)
 {
     return std::make_shared<Star>(data.name, data.mass, data.radius, data.color);
@@ -162,17 +129,6 @@ std::shared_ptr<Planet> SolarSystemFabric::createPlanet(const OrbitalObjectData&
     auto planet = std::make_shared<Planet>(data.name, data.mass, data.radius,
                                            data.sma, data.eccent, data.argOfPeri,
                                            data.color);
-
-    // РЕАЛИЗАЦИЯ КОЛЕЦ ПОКА ПОД ВОПРОСОМ
-    // if (data.name == "Сатурн")
-    // {
-    //     planet->setRingRadius(planet->getRadius() * 2.0);
-    // }
-    // else if (data.name == "Уран")
-    // {
-    //     planet->setRingRadius(planet->getRadius() * 1.5);
-    // }
-
     return planet;
 }
 
@@ -197,17 +153,6 @@ std::shared_ptr<Comet> SolarSystemFabric::createComet(const CometData& data)
     params.position = data.position;
     params.velocity = data.velocity;
     return std::make_shared<Comet>(params, data.color);
-}
-
-std::shared_ptr<Comet> SolarSystemFabric::createComet(const std::string& name)
-{
-    auto it = cometData.find(name);
-    if (it != cometData.end()) {
-        const auto& data = it->second;
-
-        return createComet(data);
-    }
-    return nullptr;
 }
 
 std::shared_ptr<Comet> SolarSystemFabric::createComet(const Comet::InitParams& params,
@@ -247,14 +192,4 @@ std::vector<std::string> SolarSystemFabric::getAvailablePlanets()
         planets.push_back(pair.first);
     }
     return planets;
-}
-
-std::vector<std::string> SolarSystemFabric::getAvailableComets()
-{
-    std::vector<std::string> comets;
-    for (const auto& pair : cometData)
-    {
-        comets.push_back(pair.first);
-    }
-    return comets;
 }

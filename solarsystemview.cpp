@@ -91,11 +91,13 @@ void SolarSystemView::createOrbits()
         sunItem->setZValue(100); // 100
         scene->addItem(sunItem);
 
-        sunLabelItem = new QGraphicsSimpleTextItem("Солнце");
-        sunLabelItem->setPos(-sunSize / 2, -sunSize / 2 - 15);
-        sunLabelItem->setBrush(Qt::white);
-        sunLabelItem->setZValue(100);
-        scene->addItem(sunLabelItem);
+        auto label = new QGraphicsSimpleTextItem("Солнце");
+        label->setPos(-sunSize / 2, -sunSize / 2 - 15);
+        label->setBrush(Qt::white);
+        label->setZValue(100);
+
+        labelItems["Солнце"] = label;
+        scene->addItem(label);
     }
 
     auto planets = solarSystem->getPlanets();
@@ -354,13 +356,6 @@ void SolarSystemView::createComets()
     }
 }
 
-void SolarSystemView::addComet(const std::string& name)
-{
-    solarSystem->addComet(name);
-    createComets();
-    rebuildScene();
-}
-
 void SolarSystemView::addComet(const Comet::InitParams& params, const QColor& color)
 {
     solarSystem->addComet(params, color);
@@ -543,8 +538,6 @@ void SolarSystemView::updateLabelsVisibility()
     {
         it.value()->setVisible(showLabels);
     }
-
-    sunLabelItem->setVisible(showLabels);
 }
 
 void SolarSystemView::updateOrbitsVisibility()
