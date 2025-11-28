@@ -128,8 +128,7 @@ void Satellite::calculateOrbitalPeriod(double centralObjectMass)
 
 // Comet
 Comet::Comet(InitParams initParams, const QColor& color):
-    OrbitalObject(initParams.name, initParams.mass, initParams.radius,
-                    0, 0, 0, color),
+    OrbitalObject(initParams.name, 8e13, 106, 0, 0,0, color),
     initParams(initParams), simulationTime(0.0) {}
 
 void Comet::calculateOrbitParams(double centralObjectMass)

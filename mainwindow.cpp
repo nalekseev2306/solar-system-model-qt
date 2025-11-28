@@ -8,8 +8,6 @@
 
 
 const double AU_TO_METERS = 1.496e11;
-const double EARTH_MASS_TO_KG = 5.972e24;
-const double EARTH_RADIUS_TO_M = 6.371e6;
 const double KM_S_TO_M_S = 1000;
 
 MainWindow::MainWindow(QWidget *parent):
@@ -91,24 +89,8 @@ MainWindow::MainWindow(QWidget *parent):
     cometNameEdit->setPlaceholderText("Автоимя");
     formLayout->addRow("Имя:", cometNameEdit);
 
-    massSpinBox = new QDoubleSpinBox(floatingCometPanel);
-    massSpinBox->setRange(1e-8, 1e-3);
-    massSpinBox->setValue(5e-5);
-    massSpinBox->setDecimals(8);
-    massSpinBox->setSingleStep(5e-7);
-    massSpinBox->setSuffix(" массы Земли");
-    formLayout->addRow("Масса:", massSpinBox);
-
-    radiusSpinBox = new QDoubleSpinBox(floatingCometPanel);
-    radiusSpinBox->setRange(1e-5, 1e-2);
-    radiusSpinBox->setValue(5e-4);
-    radiusSpinBox->setDecimals(5);
-    radiusSpinBox->setSingleStep(1e-4);
-    radiusSpinBox->setSuffix(" радиуса Земли");
-    formLayout->addRow("Радиус:", radiusSpinBox);
-
     posXSpinBox = new QDoubleSpinBox(floatingCometPanel);
-    posXSpinBox->setRange(-50, 50);
+    posXSpinBox->setRange(-40, 40);
     posXSpinBox->setValue(2.0);
     posXSpinBox->setDecimals(2);
     posXSpinBox->setSingleStep(0.1);
@@ -116,7 +98,7 @@ MainWindow::MainWindow(QWidget *parent):
     formLayout->addRow("Позиция X:", posXSpinBox);
 
     posYSpinBox = new QDoubleSpinBox(floatingCometPanel);
-    posYSpinBox->setRange(-50, 50);
+    posYSpinBox->setRange(-40, 40);
     posYSpinBox->setValue(0);
     posYSpinBox->setDecimals(2);
     posYSpinBox->setSingleStep(0.1);
@@ -152,8 +134,7 @@ MainWindow::MainWindow(QWidget *parent):
     cometLayout->addLayout(buttonLayout);
     floatingLayout->addLayout(cometLayout);
 
-    floatingCometPanel->setFixedSize(500, 300);
-    floatingCometPanel->move(25, 70);
+    floatingCometPanel->setFixedSize(400, 250);
     cometPanelVisible = false;
 
     setWindowTitle("Солнечная система");
@@ -169,8 +150,6 @@ MainWindow::MainWindow(QWidget *parent):
 }
 
 double toMeters(double au) { return au * AU_TO_METERS; }
-double toKg(double earthMasses) { return earthMasses * EARTH_MASS_TO_KG; }
-double toM(double earthRadii) { return earthRadii * EARTH_RADIUS_TO_M; }
 double toMS(double kmS) { return kmS * KM_S_TO_M_S; }
 
 MainWindow::~MainWindow()
@@ -213,6 +192,30 @@ void MainWindow::onCreateComet()
         return;
     }
 
+    double posX = posXSpinBox->value();
+    double posY = posYSpinBox->value();
+    double distance = sqrt(posX * posX + posY * posY);
+
+    if (abs(distance) <= 0.1) {
+        QMessageBox::warning(this,
+             "Некорректная позиция",
+             "Позиция кометы слишком близко к Солнцу.\n"
+             "Расстояние должно быть не менее 0.1 а.е. от центра.");
+        return;
+    }
+
+    double velX = velXSpinBox->value();
+    double velY = velYSpinBox->value();
+    double speed = sqrt(velX * velX + velY * velY);
+
+    if (abs(speed) <= 1) {
+        QMessageBox::warning(this,
+             "Некорректная скорость",
+             "Скорость кометы слишком мала.\n"
+             "Скорость должна быть не менее 1 км/с.");
+        return;
+    }
+
     Comet::InitParams params;
 
     QString name = cometNameEdit->text().trimmed();
@@ -222,8 +225,6 @@ void MainWindow::onCreateComet()
     }
 
     params.name = name.toStdString();
-    params.mass = toKg(massSpinBox->value());
-    params.radius = toM(radiusSpinBox->value());
     params.position = QVector2D(toMeters(posXSpinBox->value()), toMeters(posYSpinBox->value()));
     params.velocity = QVector2D(toMS(velXSpinBox->value()), toMS(velYSpinBox->value()));
 
@@ -238,15 +239,11 @@ void MainWindow::onCreateRandomComet()
 
     std::uniform_real_distribution<> posDist(1.0, 10.0);
     std::uniform_real_distribution<> velDist(10.0, 40.0);
-    std::uniform_real_distribution<> massDist(1e-8, 1e-5);
-    std::uniform_real_distribution<> radiusDist(1e-5, 2e-3);
 
     posXSpinBox->setValue(posDist(gen));
     posYSpinBox->setValue(0);
     velXSpinBox->setValue(0);
     velYSpinBox->setValue(velDist(gen));
-    massSpinBox->setValue(massDist(gen));
-    radiusSpinBox->setValue(radiusDist(gen));
 
     cometNameEdit->clear();
     onCreateComet();

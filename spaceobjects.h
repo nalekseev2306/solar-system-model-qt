@@ -124,8 +124,6 @@ public:
     struct InitParams
     {
         std::string name;
-        double mass;
-        double radius;
         QVector2D position;
         QVector2D velocity;
     };

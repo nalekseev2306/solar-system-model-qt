@@ -35,8 +35,6 @@ private:
     QPushButton* toggleOrbitsButton;
 
     QLineEdit* cometNameEdit;
-    QDoubleSpinBox* massSpinBox;
-    QDoubleSpinBox* radiusSpinBox;
     QDoubleSpinBox* posXSpinBox;
     QDoubleSpinBox* posYSpinBox;
     QDoubleSpinBox* velXSpinBox;

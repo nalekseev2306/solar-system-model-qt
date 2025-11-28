@@ -161,8 +161,6 @@ std::shared_ptr<Comet> SolarSystemFabric::createComet(const CometData& data)
 {
     Comet::InitParams params;
     params.name = data.name;
-    params.mass = data.mass;
-    params.radius = data.radius;
     params.position = data.position;
     params.velocity = data.velocity;
     return std::make_shared<Comet>(params, data.color);
