@@ -421,6 +421,26 @@ QPointF SolarSystemView::toSatelliteSceneCoordinates(const std::shared_ptr<Satel
                              std::log(satellite->getSemiMajorAxis() + 1) * 0.07);
     QVector2D scaledRelativePos = relativePos * scaleFactor;
     return toSceneCoordinates(scaledRelativePos);
+
+    // ОДИН ИЗ БОЛЕЕ-МЕНЕЕ ВАРИАНТОВ
+    // auto planet = satellite->getParentPlanet();
+    // QVector2D relativePos = satellite->getRelativePosition();
+
+    // // Базовый масштаб для разделения орбит
+    // double baseScale = 10.0; // Увеличиваем базовый масштаб
+
+    // // Используем логарифмическое масштабирование для лучшего разделения орбит
+    // double distance = relativePos.length();
+    // double logDistance = std::log(distance + 1.0);
+
+    // // Масштабирующий коэффициент, который увеличивается с расстоянием
+    // double scaleFactor = baseScale * (1.0 + logDistance * 0.5);
+
+    // // Минимальный масштаб чтобы орбиты не сливались
+    // scaleFactor = std::max(scaleFactor, 30.0);
+
+    // QVector2D scaledRelativePos = relativePos * scaleFactor;
+    // return toSceneCoordinates(scaledRelativePos);
 }
 
 void SolarSystemView::updateComets()

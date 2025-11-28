@@ -1,6 +1,7 @@
 #include <QGroupBox>
 #include <QFormLayout>
 #include <QLineEdit>
+#include <QMessageBox>
 #include <random>
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
@@ -32,15 +33,18 @@ MainWindow::MainWindow(QWidget *parent):
     timeSpeedSlider->setValue(1);
 
     toggleLabelsButton = new QPushButton("Лейблы: ВКЛ", this);
+    toggleLabelsButton->setMinimumWidth(100);
     toggleOrbitsButton = new QPushButton("Орбиты: ВКЛ", this);
+    toggleOrbitsButton->setMinimumWidth(100);
     toggleCometPanelButton = new QPushButton("▶ Кометы", this);
+    toggleCometPanelButton->setMinimumWidth(100);
 
+    controlLayout->addWidget(toggleCometPanelButton);
+    controlLayout->addWidget(toggleLabelsButton);
+    controlLayout->addWidget(toggleOrbitsButton);
     controlLayout->addWidget(new QLabel("Скорость:", this));
     controlLayout->addWidget(timeSpeedSlider);
     controlLayout->addWidget(timeSpeedLabel);
-    controlLayout->addWidget(toggleLabelsButton);
-    controlLayout->addWidget(toggleOrbitsButton);
-    controlLayout->addWidget(toggleCometPanelButton);
 
     mainLayout->addLayout(controlLayout);
     mainLayout->addWidget(solarSystemView);
@@ -149,7 +153,7 @@ MainWindow::MainWindow(QWidget *parent):
     floatingLayout->addLayout(cometLayout);
 
     floatingCometPanel->setFixedSize(500, 300);
-    floatingCometPanel->move(1025, 70);
+    floatingCometPanel->move(25, 70);
     cometPanelVisible = false;
 
     setWindowTitle("Солнечная система");
@@ -196,7 +200,19 @@ void MainWindow::onToggleOrbits()
 }
 
 void MainWindow::onCreateComet()
-{
+{   
+    const int MAX_COMETS = 10;
+
+    if (solarSystem->getComets().size() >= MAX_COMETS)
+    {
+        QMessageBox::warning(this,
+             "Превышено количество комет",
+             QString("Достигнуто максимальное количество комет: %1\n\n"
+                     "Удалите некоторые кометы перед созданием новых.")
+                 .arg(MAX_COMETS));
+        return;
+    }
+
     Comet::InitParams params;
 
     QString name = cometNameEdit->text().trimmed();
@@ -249,10 +265,9 @@ void MainWindow::onToggleCometPanel()
     if (cometPanelVisible)
     {
         QPoint viewPos = solarSystemView->mapToGlobal(QPoint(0, 0));
-        QSize viewSize = solarSystemView->size();
 
-        int x = viewPos.x() + viewSize.width() - floatingCometPanel->width() - 14;
-        int y = viewPos.y() + 2;
+        int x = viewPos.x() + 2;
+        int y = viewPos.y() + 5;
 
         toggleCometPanelButton->setText("▼ Кометы");
         floatingCometPanel->move(x, y);
@@ -269,10 +284,9 @@ void MainWindow::resizeEvent(QResizeEvent* event)
     if (cometPanelVisible)
     {
         QPoint viewPos = solarSystemView->mapToGlobal(QPoint(0, 0));
-        QSize viewSize = solarSystemView->size();
 
-        int x = viewPos.x() + viewSize.width() - floatingCometPanel->width() - 14;
-        int y = viewPos.y() + 2;
+        int x = viewPos.x() + 2;
+        int y = viewPos.y() + 5;
 
         floatingCometPanel->move(x, y);
     }
