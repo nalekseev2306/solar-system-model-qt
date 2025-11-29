@@ -136,7 +136,7 @@ public:
     };
 
 private:
-    double speed;
+    // double speed;
     OrbitType orbitType;
     InitParams initParams;
 
@@ -151,16 +151,20 @@ public:
 
     void updatePosition(double currentTime) override;
 
-    double getSpeed() { return speed; }
+    // double getSpeed() { return speed; }
     double getSimulationTime() { return simulationTime; }
     OrbitType getOrbitType() { return orbitType; }
 
-    void setSpeed(double value) { speed = value; }
+    // void setSpeed(double value) { speed = value; }
     void setSimulationTime(double timeSpeed) {  simulationTime += 86400 * timeSpeed; }
 
 private:
     double solveHyperbolicKeplerEquation(double M, double e);
     double solveParabolicKeplerEquation(double M);
+    double calculateTimeFromPeriapsis(double trueAnomaly, double centralMass);
+    double calculateTrueAnomalyFromPosition(const QVector2D& position,
+                                            const QVector2D& velocity,
+                                            double centralMass);
 };
 
 #endif // SPACEOBJECTS_H

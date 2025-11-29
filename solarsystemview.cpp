@@ -217,18 +217,24 @@ void SolarSystemView::drawCometOrbit(const std::shared_ptr<Comet>& comet)
     QPainterPath orbitPath;
     bool firstPoint = true;
     int pointsCount = 360;
-
     double timeRange;
+    bool symmetricOrbit = false;
+
     switch (comet->getOrbitType())
     {
     case Comet::OrbitType::ELLIPTICAL:
         timeRange = comet->getOrbitalPeriod();
+        symmetricOrbit = false;
         break;
+
     case Comet::OrbitType::PARABOLIC:
         timeRange = 1e10;
+        symmetricOrbit = true;
         break;
+
     case Comet::OrbitType::HYPERBOLIC:
         timeRange = 1e9;
+        symmetricOrbit = true;
         break;
     }
 
@@ -251,10 +257,49 @@ void SolarSystemView::drawCometOrbit(const std::shared_ptr<Comet>& comet)
         }
     }
 
+    if (symmetricOrbit)
+    {
+        tmpComet = std::make_shared<Comet>(*comet);
+
+        for (int i = 0; i <= pointsCount; i++)
+        {
+            double timeFrac = static_cast<double>(i) / pointsCount;
+            double testTime = -timeFrac * timeRange;
+
+            tmpComet->updatePosition(testTime);
+            QPointF scenePoint = toSceneCoordinates(tmpComet->getPosition());
+
+            if (i == 0)
+            {
+                orbitPath.moveTo(scenePoint);
+            }
+            else
+            {
+                orbitPath.lineTo(scenePoint);
+            }
+        }
+    }
+
     QGraphicsPathItem* orbitItem = new QGraphicsPathItem(orbitPath);
-    QPen orbitPen(QColor(150, 200, 255, 127));
+
+    QPen orbitPen;
+    switch (comet->getOrbitType())
+    {
+    case Comet::OrbitType::ELLIPTICAL:
+        orbitPen = QPen(QColor(150, 200, 255, 150));
+        orbitPen.setStyle(Qt::DotLine);
+        break;
+    case Comet::OrbitType::PARABOLIC:
+        orbitPen = QPen(QColor(255, 200, 100, 150));
+        orbitPen.setStyle(Qt::DotLine);
+        break;
+    case Comet::OrbitType::HYPERBOLIC:
+        orbitPen = QPen(QColor(255, 100, 150, 150));
+        orbitPen.setStyle(Qt::DotLine);
+        break;
+    }
+
     orbitPen.setWidth(1);
-    orbitPen.setStyle(Qt::DashLine);
     orbitItem->setPen(orbitPen);
     orbitItem->setZValue(-9);
 

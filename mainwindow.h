@@ -34,14 +34,17 @@ private:
     QPushButton* toggleLabelsButton;
     QPushButton* toggleOrbitsButton;
 
+    QLabel* cometCountLabel;
     QLineEdit* cometNameEdit;
     QDoubleSpinBox* posXSpinBox;
     QDoubleSpinBox* posYSpinBox;
     QDoubleSpinBox* velXSpinBox;
     QDoubleSpinBox* velYSpinBox;
+
     QPushButton* createCometButton;
     QPushButton* randomCometButton;
     QPushButton* removeCometButton;
+    QPushButton* removeAllCometButton;
     int cometCounter = 1;
 
     QWidget* floatingCometPanel;
@@ -64,8 +67,10 @@ private slots:
     void onCreateComet();
     void onCreateRandomComet();
     void onRemoveComet();
+    void onRemoveAllComet();
 
 private:
+    void updateCometCount();
     Ui::MainWindow *ui;
 };
 

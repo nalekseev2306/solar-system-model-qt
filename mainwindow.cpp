@@ -9,6 +9,7 @@
 
 const double AU_TO_METERS = 1.496e11;
 const double KM_S_TO_M_S = 1000;
+const int MAX_COMETS = 10;
 
 MainWindow::MainWindow(QWidget *parent):
     QMainWindow(parent), ui(new Ui::MainWindow)
@@ -78,9 +79,9 @@ MainWindow::MainWindow(QWidget *parent):
 
     QVBoxLayout* floatingLayout = new QVBoxLayout(floatingCometPanel);
 
-    QLabel* panelTitle = new QLabel("Создание комет", floatingCometPanel);
-    panelTitle->setStyleSheet("font-weight: bold; font-size: 12pt; color: white;");
-    floatingLayout->addWidget(panelTitle);
+    cometCountLabel = new QLabel("Комет: 0/10", floatingCometPanel);
+    cometCountLabel->setStyleSheet("font-weight: bold; font-size: 12pt; color: white;");
+    floatingLayout->addWidget(cometCountLabel);
 
     QHBoxLayout* cometLayout = new QHBoxLayout();
     QFormLayout* formLayout = new QFormLayout();
@@ -127,9 +128,11 @@ MainWindow::MainWindow(QWidget *parent):
     createCometButton = new QPushButton("Создать комету", floatingCometPanel);
     randomCometButton = new QPushButton("Случайная комета", floatingCometPanel);
     removeCometButton = new QPushButton("Удалить комету", floatingCometPanel);
+    removeAllCometButton = new QPushButton("Удалить все", floatingCometPanel);
     buttonLayout->addWidget(createCometButton);
     buttonLayout->addWidget(randomCometButton);
     buttonLayout->addWidget(removeCometButton);
+    buttonLayout->addWidget(removeAllCometButton);
 
     cometLayout->addLayout(buttonLayout);
     floatingLayout->addLayout(cometLayout);
@@ -147,6 +150,7 @@ MainWindow::MainWindow(QWidget *parent):
     connect(createCometButton, &QPushButton::clicked, this, &MainWindow::onCreateComet);
     connect(randomCometButton, &QPushButton::clicked, this, &MainWindow::onCreateRandomComet);
     connect(removeCometButton, &QPushButton::clicked, this, &MainWindow::onRemoveComet);
+    connect(removeAllCometButton, &QPushButton::clicked, this, &MainWindow::onRemoveAllComet);
 }
 
 double toMeters(double au) { return au * AU_TO_METERS; }
@@ -178,10 +182,15 @@ void MainWindow::onToggleOrbits()
         solarSystemView->areOrbitsVisible() ? "Орбиты: ВКЛ": "Орбиты: ВЫКЛ");
 }
 
+void MainWindow::updateCometCount()
+{
+    int currentCount = solarSystem->getComets().size();
+    QString countText = QString("Комет: %1/%2").arg(currentCount).arg(MAX_COMETS);
+    cometCountLabel->setText(countText);
+}
+
 void MainWindow::onCreateComet()
 {   
-    const int MAX_COMETS = 10;
-
     if (solarSystem->getComets().size() >= MAX_COMETS)
     {
         QMessageBox::warning(this,
@@ -196,7 +205,8 @@ void MainWindow::onCreateComet()
     double posY = posYSpinBox->value();
     double distance = sqrt(posX * posX + posY * posY);
 
-    if (abs(distance) <= 0.1) {
+    if (abs(distance) <= 0.1)
+    {
         QMessageBox::warning(this,
              "Некорректная позиция",
              "Позиция кометы слишком близко к Солнцу.\n"
@@ -208,7 +218,8 @@ void MainWindow::onCreateComet()
     double velY = velYSpinBox->value();
     double speed = sqrt(velX * velX + velY * velY);
 
-    if (abs(speed) <= 1) {
+    if (abs(speed) <= 1)
+    {
         QMessageBox::warning(this,
              "Некорректная скорость",
              "Скорость кометы слишком мала.\n"
@@ -229,6 +240,7 @@ void MainWindow::onCreateComet()
     params.velocity = QVector2D(toMS(velXSpinBox->value()), toMS(velYSpinBox->value()));
 
     solarSystemView->addComet(params);
+    updateCometCount();
     cometNameEdit->clear();
 }
 
@@ -237,11 +249,11 @@ void MainWindow::onCreateRandomComet()
     std::random_device rd;
     std::mt19937 gen(rd());
 
-    std::uniform_real_distribution<> posDist(1.0, 10.0);
-    std::uniform_real_distribution<> velDist(10.0, 40.0);
+    std::uniform_real_distribution<> posDist(1.0, 13.0);
+    std::uniform_real_distribution<> velDist(10.0, 30.0);
 
     posXSpinBox->setValue(posDist(gen));
-    posYSpinBox->setValue(0);
+    posYSpinBox->setValue(posDist(gen) * 0.5);
     velXSpinBox->setValue(0);
     velYSpinBox->setValue(velDist(gen));
 
@@ -252,6 +264,14 @@ void MainWindow::onCreateRandomComet()
 void MainWindow::onRemoveComet()
 {
     solarSystemView->removeComet();
+    updateCometCount();
+}
+
+void MainWindow::onRemoveAllComet()
+{
+    solarSystem->clearComets();
+    solarSystemView->rebuildScene();
+    updateCometCount();
 }
 
 void MainWindow::onToggleCometPanel()

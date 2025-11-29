@@ -131,6 +131,131 @@ Comet::Comet(InitParams initParams, const QColor& color):
     OrbitalObject(initParams.name, 8e13, 106, 0, 0,0, color),
     initParams(initParams), simulationTime(0.0) {}
 
+double Comet::calculateTimeFromPeriapsis(double trueAnomaly, double centralMass)
+{
+    const double G = 6.67430e-11;
+
+    switch (orbitType)
+    {
+    case OrbitType::ELLIPTICAL:
+    {
+        if (semiMajorAxis <= 0 || eccentricity < 0 || eccentricity >= 1.0)
+        {
+            return 0.0;
+        }
+
+        double sqrtTerm = sqrt((1.0 - eccentricity) / (1.0 + eccentricity));
+        double tanHalfTrueAnomaly = tan(trueAnomaly / 2.0);
+
+        if (abs(tanHalfTrueAnomaly) > 1e10)
+        {
+            return 0.0;
+        }
+
+        double E = 2.0 * atan(sqrtTerm * tanHalfTrueAnomaly);
+        double M = E - eccentricity * sin(E);
+        double n = sqrt(G * centralMass / pow(semiMajorAxis, 3));
+
+        if (n <= 0 || std::isnan(n) || std::isinf(n))
+        {
+            return 0.0;
+        }
+
+        return M / n;
+    }
+
+    case OrbitType::PARABOLIC:
+    {
+        double tanHalfTheta = tan(trueAnomaly / 2.0);
+        if (abs(tanHalfTheta) > 1e10)
+        {
+            return 0.0;
+        }
+
+        double M = tanHalfTheta + pow(tanHalfTheta, 3) / 3.0;
+        double h = abs(initParams.position.x() * initParams.velocity.y() -
+                        initParams.position.y() * initParams.velocity.x());
+        double p = (h * h) / (G * centralMass);
+
+        if (p <= 0)
+        {
+            p = 1e11;
+        }
+
+        double n = sqrt(G * centralMass / pow(p, 3));
+        if (n <= 0 || std::isnan(n) || std::isinf(n))
+        {
+            return 0.0;
+        }
+
+        return M / n;
+    }
+
+    case OrbitType::HYPERBOLIC:
+    {
+        if (abs(semiMajorAxis) <= 0 || eccentricity <= 1.0)
+        {
+            return 0.0;
+        }
+
+        double cosTrueAnomaly = std::cos(trueAnomaly);
+        double numerator = eccentricity + cosTrueAnomaly;
+        double denominator = 1.0 + eccentricity * cosTrueAnomaly;
+
+        if (abs(denominator) < 1e-12)
+        {
+            return 0.0;
+        }
+
+        double coshH = numerator / denominator;
+
+        if (coshH < 1.0)
+        {
+            coshH = 1.0;
+        }
+
+        double H = acosh(coshH);
+        double M = eccentricity * sinh(H) - H;
+        double absA = abs(semiMajorAxis);
+        double n = sqrt(G * centralMass / pow(absA, 3));
+
+        if (n <= 0 || std::isnan(n) || std::isinf(n))
+        {
+            return 0.0;
+        }
+
+        return M / n;
+    }
+    }
+
+    return 0.0;
+}
+
+double Comet::calculateTrueAnomalyFromPosition(const QVector2D& position, const QVector2D& velocity, double centralMass)
+{
+    const double G = 6.67430e-11;
+
+    double r = position.length();
+    double v = velocity.length();
+    if (r < 1e-9 || v < 1e-9)
+    {
+        return 0.0;
+    }
+
+    double h = std::abs(position.x() * velocity.y() - position.y() * velocity.x());
+    if (h < 1e-9)
+    {
+        return 0.0;
+    }
+
+    double p = (h * h) / (G * centralMass);
+    double cosTrueAnomaly = (p / r - 1.0) / eccentricity;
+    cosTrueAnomaly = std::clamp(cosTrueAnomaly, -1.0, 1.0);
+
+    double trueAnomaly = acos(cosTrueAnomaly);
+    return trueAnomaly;
+}
+
 void Comet::calculateOrbitParams(double centralObjectMass)
 {
     const double G = 6.67430e-11;
@@ -139,36 +264,44 @@ void Comet::calculateOrbitParams(double centralObjectMass)
 
     double r = vecR.length();
     double v = vecV.length();
-    speed = v;
+    // speed = v;
+
     double specificEnergy = (v * v) / 2.0 - (G * centralObjectMass) / r;
-
-    if (std::abs(specificEnergy - 1.0) < 1e-6)
-    {
-        orbitType = OrbitType::PARABOLIC;
-        eccentricity = 1.0;
-    }
-    else if (specificEnergy > 0)
-    {
-        orbitType = OrbitType::HYPERBOLIC;
-    }
-    else
-    {
-        orbitType = OrbitType::ELLIPTICAL;
-    }
-
-    if (orbitType != OrbitType::PARABOLIC)
-    {
-        semiMajorAxis = -G * centralObjectMass / (2.0 * specificEnergy);
-    }
-    else
+    if (abs(specificEnergy) < 1e-10)
     {
         semiMajorAxis = 1e20;
     }
+    else
+    {
+        semiMajorAxis = -G * centralObjectMass / (2.0 * specificEnergy);
+    }
 
-    double h = std::abs(vecR.x() * vecV.y() - vecR.y() * vecV.x());
-    if (orbitType != OrbitType::PARABOLIC) {
-        eccentricity = sqrt(1 + 2.0 * (specificEnergy * h * h /
-                        (pow(G * centralObjectMass, 2))));
+    double h = abs(vecR.x() * vecV.y() - vecR.y() * vecV.x());
+
+    if (h > 1e-9)
+    {
+        double term = 1.0 + 2.0 * specificEnergy * h * h /
+                        pow(G * centralObjectMass, 2);
+        eccentricity = sqrt(fmax(term, 0.0));
+    }
+    else
+    {
+        eccentricity = 1.0;
+    }
+
+    if (std::abs(eccentricity - 1.0) < 0.017)
+    {
+        orbitType = OrbitType::PARABOLIC;
+        eccentricity = 1.0;
+        semiMajorAxis = 1e20;
+    }
+    else if (eccentricity < 1.0)
+    {
+        orbitType = OrbitType::ELLIPTICAL;
+    }
+    else
+    {
+        orbitType = OrbitType::HYPERBOLIC;
     }
 
     QVector2D vecE = ((v * v - G * centralObjectMass / r) * vecR -
@@ -176,6 +309,10 @@ void Comet::calculateOrbitParams(double centralObjectMass)
     argumentOfPeriapsis = atan2(vecE.y(), vecE.x());
 
     calculateOrbitalPeriod(centralObjectMass);
+
+    double trueAnomaly = calculateTrueAnomalyFromPosition(vecR, vecV, centralObjectMass);
+    simulationTime = calculateTimeFromPeriapsis(trueAnomaly, centralObjectMass);
+
     position = initParams.position;
 }
 
@@ -213,11 +350,25 @@ void Comet::updatePosition(double currentTime)
 
     case OrbitType::PARABOLIC:
     {
-        double p = semiMajorAxis;
-        double M = sqrt(MU / (p * p * p)) * currentTime;
+        double h = abs(initParams.position.x() * initParams.velocity.y() -
+                        initParams.position.y() * initParams.velocity.x());
+        double p = (h * h) / MU;
 
+        if (p < 1e9 || std::isnan(p) || std::isinf(p))
+        {
+            p = 1e11;
+        }
+
+        double meanMotion = sqrt(MU / (p * p * p));
+        double M = meanMotion * currentTime;
         double trueAnomaly = solveParabolicKeplerEquation(M);
         double r = p / (1.0 + cos(trueAnomaly));
+
+        if (r > 1e15 || std::isnan(r) || std::isinf(r))
+        {
+            r = 1e12;
+        }
+
         double x = r * cos(trueAnomaly);
         double y = r * sin(trueAnomaly);
 
@@ -237,7 +388,7 @@ void Comet::updatePosition(double currentTime)
         double x = a * (e - cosh(H));
         double y = a * sqrt(e * e - 1.0) * sinh(H);
 
-        QVector2D orbitPlanePos(x, y);
+        QVector2D orbitPlanePos(-x, -y);
         position = OrbitalObject::applyOrbitalTransformations(orbitPlanePos);
         break;
     }
