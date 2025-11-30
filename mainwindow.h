@@ -55,6 +55,8 @@ public:
     MainWindow(QWidget *parent = nullptr);
     ~MainWindow();
 
+    void updateCometCount();
+
 protected:
     void resizeEvent(QResizeEvent* event) override;
 
@@ -70,7 +72,6 @@ private slots:
     void onRemoveAllComet();
 
 private:
-    void updateCometCount();
     Ui::MainWindow *ui;
 };
 

@@ -91,7 +91,7 @@ MainWindow::MainWindow(QWidget *parent):
     formLayout->addRow("Имя:", cometNameEdit);
 
     posXSpinBox = new QDoubleSpinBox(floatingCometPanel);
-    posXSpinBox->setRange(-40, 40);
+    posXSpinBox->setRange(0, 30);
     posXSpinBox->setValue(2.0);
     posXSpinBox->setDecimals(2);
     posXSpinBox->setSingleStep(0.1);
@@ -99,7 +99,7 @@ MainWindow::MainWindow(QWidget *parent):
     formLayout->addRow("Позиция X:", posXSpinBox);
 
     posYSpinBox = new QDoubleSpinBox(floatingCometPanel);
-    posYSpinBox->setRange(-40, 40);
+    posYSpinBox->setRange(-30, 0);
     posYSpinBox->setValue(0);
     posYSpinBox->setDecimals(2);
     posYSpinBox->setSingleStep(0.1);
@@ -107,7 +107,7 @@ MainWindow::MainWindow(QWidget *parent):
     formLayout->addRow("Позиция Y:", posYSpinBox);
 
     velXSpinBox = new QDoubleSpinBox(floatingCometPanel);
-    velXSpinBox->setRange(-100, 100);
+    velXSpinBox->setRange(0, 70);
     velXSpinBox->setValue(0);
     velXSpinBox->setDecimals(1);
     velXSpinBox->setSingleStep(1);
@@ -115,7 +115,7 @@ MainWindow::MainWindow(QWidget *parent):
     formLayout->addRow("Скорость X:", velXSpinBox);
 
     velYSpinBox = new QDoubleSpinBox(floatingCometPanel);
-    velYSpinBox->setRange(-100, 100);
+    velYSpinBox->setRange(0, 70);
     velYSpinBox->setValue(20);
     velYSpinBox->setDecimals(1);
     velYSpinBox->setSingleStep(1);
@@ -151,6 +151,8 @@ MainWindow::MainWindow(QWidget *parent):
     connect(randomCometButton, &QPushButton::clicked, this, &MainWindow::onCreateRandomComet);
     connect(removeCometButton, &QPushButton::clicked, this, &MainWindow::onRemoveComet);
     connect(removeAllCometButton, &QPushButton::clicked, this, &MainWindow::onRemoveAllComet);
+
+    connect(solarSystemView, &SolarSystemView::cometCountChanged, this, &MainWindow::updateCometCount);
 }
 
 double toMeters(double au) { return au * AU_TO_METERS; }
@@ -205,12 +207,12 @@ void MainWindow::onCreateComet()
     double posY = posYSpinBox->value();
     double distance = sqrt(posX * posX + posY * posY);
 
-    if (abs(distance) <= 0.1)
+    if (abs(distance) < 1)
     {
         QMessageBox::warning(this,
              "Некорректная позиция",
              "Позиция кометы слишком близко к Солнцу.\n"
-             "Расстояние должно быть не менее 0.1 а.е. от центра.");
+             "Расстояние должно быть не менее 1 а.е. от центра.");
         return;
     }
 
@@ -218,12 +220,12 @@ void MainWindow::onCreateComet()
     double velY = velYSpinBox->value();
     double speed = sqrt(velX * velX + velY * velY);
 
-    if (abs(speed) <= 1)
+    if (abs(speed) < 5)
     {
         QMessageBox::warning(this,
              "Некорректная скорость",
              "Скорость кометы слишком мала.\n"
-             "Скорость должна быть не менее 1 км/с.");
+             "Скорость должна быть не менее 5 км/с.");
         return;
     }
 
@@ -240,7 +242,6 @@ void MainWindow::onCreateComet()
     params.velocity = QVector2D(toMS(velXSpinBox->value()), toMS(velYSpinBox->value()));
 
     solarSystemView->addComet(params);
-    updateCometCount();
     cometNameEdit->clear();
 }
 
@@ -249,11 +250,11 @@ void MainWindow::onCreateRandomComet()
     std::random_device rd;
     std::mt19937 gen(rd());
 
-    std::uniform_real_distribution<> posDist(1.0, 13.0);
-    std::uniform_real_distribution<> velDist(10.0, 30.0);
+    std::uniform_real_distribution<> posDist(1.0, 30.0);
+    std::uniform_real_distribution<> velDist(5.0, 30.0);
 
     posXSpinBox->setValue(posDist(gen));
-    posYSpinBox->setValue(posDist(gen) * 0.5);
+    posYSpinBox->setValue(-posDist(gen) * 0.5);
     velXSpinBox->setValue(0);
     velYSpinBox->setValue(velDist(gen));
 
@@ -264,7 +265,6 @@ void MainWindow::onCreateRandomComet()
 void MainWindow::onRemoveComet()
 {
     solarSystemView->removeComet();
-    updateCometCount();
 }
 
 void MainWindow::onRemoveAllComet()

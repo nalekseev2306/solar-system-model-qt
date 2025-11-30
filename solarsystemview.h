@@ -20,7 +20,6 @@ private:
     // Параметры масштабирования
     double orbitScale;
     double objSizeScale;
-    // double satelliteOrbitScale; // под вопросом
 
     // Время моделирования
     double currentTime;
@@ -81,6 +80,9 @@ private:
 
     void updateLabelsVisibility();
     void updateOrbitsVisibility();
+
+signals:
+    void cometCountChanged();
 
 protected:
     void wheelEvent(QWheelEvent* event) override;

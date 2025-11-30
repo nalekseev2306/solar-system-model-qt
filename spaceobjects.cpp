@@ -139,18 +139,8 @@ double Comet::calculateTimeFromPeriapsis(double trueAnomaly, double centralMass)
     {
     case OrbitType::ELLIPTICAL:
     {
-        if (semiMajorAxis <= 0 || eccentricity < 0 || eccentricity >= 1.0)
-        {
-            return 0.0;
-        }
-
         double sqrtTerm = sqrt((1.0 - eccentricity) / (1.0 + eccentricity));
         double tanHalfTrueAnomaly = tan(trueAnomaly / 2.0);
-
-        if (abs(tanHalfTrueAnomaly) > 1e10)
-        {
-            return 0.0;
-        }
 
         double E = 2.0 * atan(sqrtTerm * tanHalfTrueAnomaly);
         double M = E - eccentricity * sin(E);
@@ -161,7 +151,7 @@ double Comet::calculateTimeFromPeriapsis(double trueAnomaly, double centralMass)
             return 0.0;
         }
 
-        return M / n;
+        return -M / n;
     }
 
     case OrbitType::PARABOLIC:
@@ -188,27 +178,16 @@ double Comet::calculateTimeFromPeriapsis(double trueAnomaly, double centralMass)
             return 0.0;
         }
 
-        return M / n;
+        return -M / n;
     }
 
     case OrbitType::HYPERBOLIC:
     {
-        if (abs(semiMajorAxis) <= 0 || eccentricity <= 1.0)
-        {
-            return 0.0;
-        }
-
         double cosTrueAnomaly = std::cos(trueAnomaly);
         double numerator = eccentricity + cosTrueAnomaly;
         double denominator = 1.0 + eccentricity * cosTrueAnomaly;
 
-        if (abs(denominator) < 1e-12)
-        {
-            return 0.0;
-        }
-
         double coshH = numerator / denominator;
-
         if (coshH < 1.0)
         {
             coshH = 1.0;
@@ -218,13 +197,12 @@ double Comet::calculateTimeFromPeriapsis(double trueAnomaly, double centralMass)
         double M = eccentricity * sinh(H) - H;
         double absA = abs(semiMajorAxis);
         double n = sqrt(G * centralMass / pow(absA, 3));
-
         if (n <= 0 || std::isnan(n) || std::isinf(n))
         {
             return 0.0;
         }
 
-        return M / n;
+        return -M / n;
     }
     }
 
@@ -236,13 +214,8 @@ double Comet::calculateTrueAnomalyFromPosition(const QVector2D& position, const 
     const double G = 6.67430e-11;
 
     double r = position.length();
-    double v = velocity.length();
-    if (r < 1e-9 || v < 1e-9)
-    {
-        return 0.0;
-    }
 
-    double h = std::abs(position.x() * velocity.y() - position.y() * velocity.x());
+    double h = abs(position.x() * velocity.y() - position.y() * velocity.x());
     if (h < 1e-9)
     {
         return 0.0;
@@ -264,7 +237,6 @@ void Comet::calculateOrbitParams(double centralObjectMass)
 
     double r = vecR.length();
     double v = vecV.length();
-    // speed = v;
 
     double specificEnergy = (v * v) / 2.0 - (G * centralObjectMass) / r;
     if (abs(specificEnergy) < 1e-10)
@@ -289,7 +261,7 @@ void Comet::calculateOrbitParams(double centralObjectMass)
         eccentricity = 1.0;
     }
 
-    if (std::abs(eccentricity - 1.0) < 0.017)
+    if (std::abs(eccentricity - 1.0) < 0.026)
     {
         orbitType = OrbitType::PARABOLIC;
         eccentricity = 1.0;
@@ -382,14 +354,15 @@ void Comet::updatePosition(double currentTime)
         double a = semiMajorAxis;
         double e = eccentricity;
         double absA = abs(a);
+
         double M = sqrt(MU / (absA * absA * absA)) * currentTime;
-
         double H = solveHyperbolicKeplerEquation(M, e);
-        double x = a * (e - cosh(H));
-        double y = a * sqrt(e * e - 1.0) * sinh(H);
 
-        QVector2D orbitPlanePos(-x, -y);
-        position = OrbitalObject::applyOrbitalTransformations(orbitPlanePos);
+        double x = -a * (e - cosh(H));
+        double y = -a * sqrt(e * e - 1.0) * sinh(H);
+
+        QVector2D orbitPlanePos(x, y);
+        position = applyOrbitalTransformations(orbitPlanePos);
         break;
     }
     }
@@ -409,7 +382,7 @@ double Comet::solveParabolicKeplerEquation(double M)
 
 double Comet::solveHyperbolicKeplerEquation(double M, double e)
 {
-    double H = M > 0 ? log(2.0 * M / e + 1.8) : -log(-2.0 * M / e + 1.8);
+    double H = M;
     for (int i = 0; i < 10; i++)
     {
         double f = e * sinh(H) - H - M;

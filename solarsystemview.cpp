@@ -1,4 +1,5 @@
 #include "solarsystemview.h"
+#include "mainwindow.h"
 #include <QGraphicsEllipseItem>
 #include <QGraphicsSimpleTextItem>
 #include <QWheelEvent>
@@ -64,14 +65,14 @@ void SolarSystemView::initializeView()
 double SolarSystemView::calculatePlanetDisplaySize(double realRadius)
 {
     double earthRadius = 6.371e6;
-    double scaledSize = std::log(realRadius / earthRadius + 1) * 8.0;
+    double scaledSize = log(realRadius / earthRadius + 1) * 8.0;
     return std::clamp(scaledSize, 3.0, 25.0) * objSizeScale;
 }
 
 double SolarSystemView::calculateSatelliteDisplaySize(double realRadius)
 {
     double moonRadius = 1.737e6;
-    double scaledSize = std::log(realRadius / moonRadius + 1) * 1.5;
+    double scaledSize = log(realRadius / moonRadius + 1) * 1.5;
     return std::clamp(scaledSize, 1.0, 5.0) * objSizeScale;
 }
 
@@ -405,6 +406,7 @@ void SolarSystemView::addComet(const Comet::InitParams& params, const QColor& co
 {
     solarSystem->addComet(params, color);
     createComets();
+    emit cometCountChanged();
     rebuildScene();
 }
 
@@ -447,6 +449,7 @@ void SolarSystemView::removeComet(const std::string& name)
         orbitItems.erase(orbitIt);
     }
 
+    emit cometCountChanged();
     rebuildScene();
 }
 
@@ -455,37 +458,30 @@ QPointF SolarSystemView::toSceneCoordinates(const QVector2D& position)
     return QPointF(position.x() * orbitScale, position.y() * orbitScale);
 }
 
-// МОЖЕТ СТОИТ ЕЩЕ ПОМЕНЯТЬ ДЛЯ НАГЛЯДНОСТИ
 QPointF SolarSystemView::toSatelliteSceneCoordinates(const std::shared_ptr<Satellite>& satellite)
 {
     auto planet = satellite->getParentPlanet();
     QVector2D relativePos = satellite->getRelativePosition();
-    double planetScaledSize = calculatePlanetDisplaySize(planet->getRadius()) / orbitScale;
-    double orbitRadius = relativePos.length() + planetScaledSize;
-    double scaleFactor = orbitRadius / (relativePos.length() *
-                             std::log(satellite->getSemiMajorAxis() + 1) * 0.07);
+
+    double planetScaledSize;
+    double orbitRadius;
+    double scaleFactor;
+
+    if (planet->getName() == "Марс")
+    {
+        planetScaledSize = calculatePlanetDisplaySize(planet->getRadius()) / orbitScale;
+        orbitRadius = relativePos.length() * 100 + planetScaledSize * 0.75;
+    }
+    else
+    {
+        planetScaledSize = calculatePlanetDisplaySize(planet->getRadius()) / orbitScale;
+        orbitRadius = relativePos.length() * 10 + planetScaledSize * 0.75;
+    }
+
+    scaleFactor = orbitRadius / (relativePos.length() *
+                    log(satellite->getSemiMajorAxis() + 1) * 0.07);
     QVector2D scaledRelativePos = relativePos * scaleFactor;
     return toSceneCoordinates(scaledRelativePos);
-
-    // ОДИН ИЗ БОЛЕЕ-МЕНЕЕ ВАРИАНТОВ
-    // auto planet = satellite->getParentPlanet();
-    // QVector2D relativePos = satellite->getRelativePosition();
-
-    // // Базовый масштаб для разделения орбит
-    // double baseScale = 10.0; // Увеличиваем базовый масштаб
-
-    // // Используем логарифмическое масштабирование для лучшего разделения орбит
-    // double distance = relativePos.length();
-    // double logDistance = std::log(distance + 1.0);
-
-    // // Масштабирующий коэффициент, который увеличивается с расстоянием
-    // double scaleFactor = baseScale * (1.0 + logDistance * 0.5);
-
-    // // Минимальный масштаб чтобы орбиты не сливались
-    // scaleFactor = std::max(scaleFactor, 30.0);
-
-    // QVector2D scaledRelativePos = relativePos * scaleFactor;
-    // return toSceneCoordinates(scaledRelativePos);
 }
 
 void SolarSystemView::updateComets()
@@ -500,6 +496,8 @@ void SolarSystemView::updateComets()
             && (abs(scenePos.x()) > 1e13 * orbitScale || abs(scenePos.y()) > 1e13 * orbitScale))
         {
             removeComet(comet->getName());
+            // MainWindow* mainWindow = qobject_cast<MainWindow*>(window());
+            // mainWindow->updateCometCount();
             continue;
         }
 
@@ -608,7 +606,6 @@ void SolarSystemView::calculateAutoScale()
     double minUsableSize = std::min(usableWidth, usableHeight);
 
     orbitScale = minUsableSize / (2 * furthestOrbit);
-    // satelliteOrbitScale = orbitScale * 15;
 }
 
 void SolarSystemView::updateLabelsVisibility()
@@ -659,18 +656,15 @@ void SolarSystemView::wheelEvent(QWheelEvent* event)
     if (event->angleDelta().y() > 0)
     {
         orbitScale *= orbitScaleFactor;
-        // satelliteOrbitScale *= orbitScaleFactor;
         objSizeScale *= planetScaleFactor;
     }
     else
     {
         orbitScale /= orbitScaleFactor;
-        // satelliteOrbitScale /= orbitScaleFactor;
         objSizeScale /= planetScaleFactor;
     }
 
     orbitScale = std::clamp(orbitScale, 1.0 / 2e10, 1.0 / 2e8);
-    // satelliteOrbitScale = std::clamp(satelliteOrbitScale, orbitScale * 9, orbitScale * 10);
     objSizeScale = std::clamp(objSizeScale, 0.05, 4.7);
 
     if (std::abs(orbitScale - oldOrbitScale) > 1e-20)
