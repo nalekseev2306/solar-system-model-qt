@@ -8,15 +8,20 @@
 #include <QColor>
 
 
+namespace Constants
+{
+    constexpr double G = 6.67430e-11;
+    constexpr double MU = 1.32712e20;
+    constexpr double SUN_MASS = 1.32712e20;
+}
+
+
 class SpaceObject
 {
 protected:
-    // Физические параметры
     std::string name;
     double mass;
     double radius;
-
-    // Параметры отображения
     QVector2D position;
     QColor color;
 
@@ -38,7 +43,6 @@ public:
 class OrbitalObject: public SpaceObject
 {
 protected:
-    // Орбитральные параметры
     double semiMajorAxis;
     double eccentricity;
     double argumentOfPeriapsis;
@@ -62,15 +66,13 @@ protected:
     double solveKeplerEquation(double M, double e);
     QVector2D calculatePositionFromTrueAnomaly(double trueAnomaly);
     QVector2D applyOrbitalTransformations(QVector2D& orbitPlanePos);
+
+    static bool isValidNumber(double value);
 };
 
 
 class Star: public SpaceObject
 {
-private:
-    double coronaRadius;
-    QColor coronaColor;
-
 public:
     Star(const std::string& name, double mass,
          double radius, const QColor& color = Qt::yellow);
@@ -91,8 +93,8 @@ public:
            double argOfPeri, const QColor& color = Qt::gray);
     ~Planet() = default;
 
-    void addSatellite(std::shared_ptr<Satellite> satellite);
-    void removeSatellite(std::shared_ptr<Satellite> satellite);
+    void addSatellite(const std::shared_ptr<Satellite>& satellite);
+    void removeSatellite(const std::shared_ptr<Satellite>& satellite);
 
     std::vector<std::shared_ptr<Satellite>> getSatellites() { return satellites; };
 };
@@ -136,26 +138,21 @@ public:
     };
 
 private:
-    // double speed;
     OrbitType orbitType;
     InitParams initParams;
-
     double simulationTime;
 
 public:
-    Comet(InitParams initParams, const QColor& color = QColor(200, 230, 255));
+    Comet(const InitParams& initParams, const QColor& color = QColor(200, 230, 255));
     ~Comet() = default;
 
     void calculateOrbitParams(double centralObjectMass);
     void calculateOrbitalPeriod(double centralObjectMass) override;
-
     void updatePosition(double currentTime) override;
 
-    // double getSpeed() { return speed; }
     double getSimulationTime() { return simulationTime; }
     OrbitType getOrbitType() { return orbitType; }
 
-    // void setSpeed(double value) { speed = value; }
     void setSimulationTime(double timeSpeed) {  simulationTime += 86400 * timeSpeed; }
 
 private:
@@ -165,6 +162,10 @@ private:
     double calculateTrueAnomalyFromPosition(const QVector2D& position,
                                             const QVector2D& velocity,
                                             double centralMass);
+
+    double calculateEllipticalTime(double trueAnomaly, double centralMass);
+    double calculateParabolicTime(double trueAnomaly, double centralMass);
+    double calculateHyperbolicTime(double trueAnomaly, double centralMass);
 };
 
 #endif // SPACEOBJECTS_H

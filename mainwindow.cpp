@@ -1,10 +1,10 @@
+#include "mainwindow.h"
+#include "ui_mainwindow.h"
 #include <QGroupBox>
 #include <QFormLayout>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <random>
-#include "mainwindow.h"
-#include "ui_mainwindow.h"
 
 
 const double AU_TO_METERS = 1.496e11;

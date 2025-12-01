@@ -1,5 +1,4 @@
 #include "solarsystemview.h"
-#include "mainwindow.h"
 #include <QGraphicsEllipseItem>
 #include <QGraphicsSimpleTextItem>
 #include <QWheelEvent>
