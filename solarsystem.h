@@ -19,6 +19,7 @@ public:
     ~SolarSystem() = default;
 
     void initialize(bool includeSatellites = true);
+
     void addComet(const Comet::InitParams& params,
                         const QColor& color = QColor(200, 230, 255));
     void removeComet();
@@ -45,16 +46,6 @@ private:
         QColor color;
     };
 
-    struct CometData
-    {
-        std::string name;
-        double mass;
-        double radius;
-        QVector2D position;
-        QVector2D velocity;
-        QColor color;
-    };
-
     static const std::unordered_map<std::string, OrbitalObjectData> planetData;
     static const std::unordered_map<std::string, std::vector<OrbitalObjectData>> satelliteData;
 
@@ -62,7 +53,6 @@ private:
     std::shared_ptr<Planet> createPlanet(const OrbitalObjectData& data);
     std::shared_ptr<Satellite> createSatellite(const OrbitalObjectData& data,
                                                std::shared_ptr<Planet> parentPlanet);
-    std::shared_ptr<Comet> createComet(const CometData& data);
 
 public:
     SolarSystemFabric() = default;
@@ -72,7 +62,7 @@ public:
     std::shared_ptr<Planet> createPlanet(const std::string& name);
     void createSatellitesForPlanet(std::shared_ptr<Planet> planet);
     std::shared_ptr<Comet> createComet(const Comet::InitParams& params,
-                                             const QColor& color = QColor(200, 230, 255));
+                                       const QColor& color = QColor(200, 230, 255));
 
     std::vector<std::string> getAvailablePlanets();
 };

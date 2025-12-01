@@ -3,17 +3,16 @@
 
 
 // SolarSystem
-SolarSystem::SolarSystem(): sun(nullptr)
-{
-    fabric = std::make_shared<SolarSystemFabric>();
-}
+SolarSystem::SolarSystem():
+    fabric(std::make_shared<SolarSystemFabric>()), sun(nullptr) {}
 
 void SolarSystem::initialize(bool includeSatellites)
 {
     sun = fabric->createSun();
     double sunMass = sun->getMass();
 
-    for (const auto& planetName: fabric->getAvailablePlanets())
+    const auto planetNames = fabric->getAvailablePlanets();
+    for (const auto& planetName: planetNames)
     {
         auto planet = fabric->createPlanet(planetName);
 
@@ -28,7 +27,7 @@ void SolarSystem::initialize(bool includeSatellites)
 }
 
 void SolarSystem::addComet(const Comet::InitParams& params,
-                                 const QColor& color)
+                            const QColor& color)
 {
     auto comet = fabric->createComet(params, color);
     if (comet)
@@ -58,10 +57,7 @@ void SolarSystem::removeComet(const std::string& name)
 
 void SolarSystem::clearComets()
 {
-    while (!activeComets.empty())
-    {
-        removeComet();
-    }
+    activeComets.clear();
 }
 
 
@@ -139,17 +135,20 @@ std::shared_ptr<Star> SolarSystemFabric::createStar(const OrbitalObjectData& dat
 
 std::shared_ptr<Planet> SolarSystemFabric::createPlanet(const OrbitalObjectData& data)
 {
-    auto planet = std::make_shared<Planet>(data.name, data.mass, data.radius,
-                                           data.sma, data.eccent, data.argOfPeri,
-                                           data.color);
+    auto planet = std::make_shared<Planet>(
+        data.name, data.mass, data.radius,
+        data.sma, data.eccent, data.argOfPeri,
+        data.color);
     return planet;
 }
 
 std::shared_ptr<Satellite> SolarSystemFabric::createSatellite(const OrbitalObjectData& data,
                                                               std::shared_ptr<Planet> parentPlanet)
 {
-    auto satellite = std::make_shared<Satellite>(parentPlanet, data.name, data.mass,
-                                                 data.radius, data.sma, data.eccent, data.color);
+    auto satellite = std::make_shared<Satellite>(
+        parentPlanet, data.name, data.mass,
+        data.radius, data.sma, data.eccent,
+        data.color);
 
     parentPlanet->addSatellite(satellite);
     satellite->calculateOrbitalPeriod(parentPlanet->getMass());
@@ -157,17 +156,8 @@ std::shared_ptr<Satellite> SolarSystemFabric::createSatellite(const OrbitalObjec
     return satellite;
 }
 
-std::shared_ptr<Comet> SolarSystemFabric::createComet(const CometData& data)
-{
-    Comet::InitParams params;
-    params.name = data.name;
-    params.position = data.position;
-    params.velocity = data.velocity;
-    return std::make_shared<Comet>(params, data.color);
-}
-
 std::shared_ptr<Comet> SolarSystemFabric::createComet(const Comet::InitParams& params,
-                                                            const QColor& color)
+                                                      const QColor& color)
 {
     return std::make_shared<Comet>(params, color);
 }
