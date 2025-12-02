@@ -6,24 +6,15 @@
 #include <QDebug>
 
 
-SolarSystemView::SolarSystemView(const std::shared_ptr<SolarSystem> system,
+SolarSystemView::SolarSystemView(const std::shared_ptr<SolarSystem>& system,
                                  QWidget* parent):
-    QGraphicsView(parent), solarSystem(system), currentTime(0),
-    timeSpeed(0.01), showLabels(true), showOrbits(true)
+    QGraphicsView(parent), solarSystem(system),
+    scene(new QGraphicsScene(this)), animationTimer(new QTimer(this)),
+    objSizeScale(0.07), currentTime(0), timeSpeed(0.01),
+    showLabels(true), showOrbits(true)
 {
-    scene = new QGraphicsScene(this);
-    setScene(scene);
-
-    setRenderHint(QPainter::Antialiasing);
-    setDragMode(QGraphicsView::ScrollHandDrag);
-    setTransformationAnchor(QGraphicsView::AnchorUnderMouse);
-    setResizeAnchor(QGraphicsView::AnchorUnderMouse);
-
-    objSizeScale = 0.07;
-
-    animationTimer = new QTimer(this);
-    connect(animationTimer, &QTimer::timeout, this, &SolarSystemView::animate);
-    animationTimer->start(33);
+    setupView();
+    setupTimer();
 }
 
 SolarSystemView::~SolarSystemView()
@@ -31,20 +22,46 @@ SolarSystemView::~SolarSystemView()
     animationTimer->stop();
 }
 
-void SolarSystemView::rebuildScene()
+void SolarSystemView::setupView()
 {
-    scene->clear();
-    orbitItems.clear();
-    planetItems.clear();
-    satelliteItems.clear();
-    labelItems.clear();
-    cometItems.clear();
-    cometLabelItems.clear();
+    setScene(scene);
+    setRenderHint(QPainter::Antialiasing);
+    setDragMode(QGraphicsView::ScrollHandDrag);
+    setTransformationAnchor(QGraphicsView::AnchorUnderMouse);
+    setResizeAnchor(QGraphicsView::AnchorUnderMouse);
+    setViewportUpdateMode(QGraphicsView::FullViewportUpdate);
+}
 
+void SolarSystemView::setupTimer()
+{
+    connect(animationTimer, &QTimer::timeout, this, &SolarSystemView::animate);
+    animationTimer->start(33);
+}
+
+void SolarSystemView::clearAllItems()
+{
+    clearGraphicsItems(orbitItems);
+    clearGraphicsItems(planetItems);
+    clearGraphicsItems(satelliteItems);
+    clearGraphicsItems(labelItems);
+    clearGraphicsItems(cometItems);
+    clearGraphicsItems(cometLabelItems);
+    scene->clear();
+}
+
+void SolarSystemView::updateSceneRect()
+{
     double furthestOrbit = findFurthestOrbit();
     double sceneSize = furthestOrbit * orbitScale * 2.5;
     scene->setSceneRect(-sceneSize / 2, -sceneSize / 2, sceneSize, sceneSize);
+}
 
+void SolarSystemView::rebuildScene()
+{
+    clearAllItems();
+
+    updateSceneRect();
+    createSun();
     createOrbits();
     createPlanets();
     createSatellites();
@@ -75,7 +92,12 @@ double SolarSystemView::calculateSatelliteDisplaySize(double realRadius)
     return std::clamp(scaledSize, 1.0, 5.0) * objSizeScale;
 }
 
-void SolarSystemView::createOrbits()
+double SolarSystemView::calculateCometDisplaySize(double realRadius)
+{
+    return calculatePlanetDisplaySize(realRadius);
+}
+
+void SolarSystemView::createSun()
 {
     if (!solarSystem) return ;
 
@@ -88,7 +110,7 @@ void SolarSystemView::createOrbits()
                                                 sunSize, sunSize);
         sunItem->setBrush(QBrush(sun->getColor()));
         sunItem->setPen(QPen(sun->getColor(), 1));
-        sunItem->setZValue(100); // 100
+        sunItem->setZValue(100);
         scene->addItem(sunItem);
 
         auto label = new QGraphicsSimpleTextItem("Солнце");
@@ -99,6 +121,11 @@ void SolarSystemView::createOrbits()
         labelItems["Солнце"] = label;
         scene->addItem(label);
     }
+}
+
+void SolarSystemView::createOrbits()
+{
+    if (!solarSystem) return;
 
     auto planets = solarSystem->getPlanets();
     for (const auto& planet: planets)
@@ -119,7 +146,6 @@ void SolarSystemView::createOrbits()
     }
 }
 
-// стоит содать отдельный метод создания путей орбит, для сокращения кода
 void SolarSystemView::drawPlanetOrbit(const std::shared_ptr<Planet>& planet)
 {
     if (!planet) return;
@@ -127,7 +153,6 @@ void SolarSystemView::drawPlanetOrbit(const std::shared_ptr<Planet>& planet)
     auto tmpPlanet = std::make_shared<Planet>(*planet);
 
     QPainterPath orbitPath;
-    bool firstPoint = true;
     int pointsCount = 180;
     double orbitalPeriod = tmpPlanet->getOrbitalPeriod();
 
@@ -139,10 +164,9 @@ void SolarSystemView::drawPlanetOrbit(const std::shared_ptr<Planet>& planet)
         tmpPlanet->updatePosition(testTime);
         QPointF scenePoint = toSceneCoordinates(tmpPlanet->getPosition());
 
-        if (firstPoint)
+        if (i == 0)
         {
             orbitPath.moveTo(scenePoint);
-            firstPoint = false;
         }
         else
         {
@@ -156,12 +180,12 @@ void SolarSystemView::drawPlanetOrbit(const std::shared_ptr<Planet>& planet)
     orbitPen.setStyle(Qt::DotLine);
     orbitItem->setPen(orbitPen);
     orbitItem->setZValue(-10);
+    orbitItem->setVisible(showOrbits);
 
     scene->addItem(orbitItem);
     orbitItems[planet->getName()] = orbitItem;
 }
 
-// стоит содать отдельный метод создания путей орбит, для сокращения кода
 void SolarSystemView::drawSatelliteOrbit(const std::shared_ptr<Satellite>& satellite)
 {
     if (!satellite) return;
@@ -172,7 +196,6 @@ void SolarSystemView::drawSatelliteOrbit(const std::shared_ptr<Satellite>& satel
     auto tmpSatellite = std::make_shared<Satellite>(*satellite);
 
     QPainterPath orbitPath;
-    bool firstPoint = true;
     int pointsCount = 90;
     double orbitalPeriod = tmpSatellite->getOrbitalPeriod();
 
@@ -183,10 +206,9 @@ void SolarSystemView::drawSatelliteOrbit(const std::shared_ptr<Satellite>& satel
         tmpSatellite->updatePosition(testTime);
         QPointF scenePoint = toSatelliteSceneCoordinates(tmpSatellite);
 
-        if (firstPoint)
+        if (i == 0)
         {
             orbitPath.moveTo(scenePoint);
-            firstPoint = false;
         }
         else
         {
@@ -199,15 +221,14 @@ void SolarSystemView::drawSatelliteOrbit(const std::shared_ptr<Satellite>& satel
     orbitPen.setWidth(1);
     orbitPen.setStyle(Qt::DotLine);
     orbitItem->setPen(orbitPen);
-    orbitItem->setZValue(-15); // -15
-
+    orbitItem->setZValue(-15);
     orbitItem->setPos(toSceneCoordinates(planet->getPosition()));
+    orbitItem->setVisible(showOrbits);
 
     scene->addItem(orbitItem);
     orbitItems[satellite->getName()] = orbitItem;
 }
 
-// стоит содать отдельный метод создания путей орбит, для сокращения кода
 void SolarSystemView::drawCometOrbit(const std::shared_ptr<Comet>& comet)
 {
     if (!comet) return;
@@ -215,7 +236,6 @@ void SolarSystemView::drawCometOrbit(const std::shared_ptr<Comet>& comet)
     auto tmpComet = std::make_shared<Comet>(*comet);
 
     QPainterPath orbitPath;
-    bool firstPoint = true;
     int pointsCount = 360;
     double timeRange;
     bool symmetricOrbit = false;
@@ -246,10 +266,9 @@ void SolarSystemView::drawCometOrbit(const std::shared_ptr<Comet>& comet)
         tmpComet->updatePosition(testTime);
         QPointF scenePoint = toSceneCoordinates(tmpComet->getPosition());
 
-        if (firstPoint)
+        if (i == 0)
         {
             orbitPath.moveTo(scenePoint);
-            firstPoint = false;
         }
         else
         {
@@ -289,19 +308,21 @@ void SolarSystemView::drawCometOrbit(const std::shared_ptr<Comet>& comet)
         orbitPen = QPen(QColor(150, 200, 255, 150));
         orbitPen.setStyle(Qt::DotLine);
         break;
+
     case Comet::OrbitType::PARABOLIC:
         orbitPen = QPen(QColor(255, 200, 100, 150));
         orbitPen.setStyle(Qt::DotLine);
         break;
+
     case Comet::OrbitType::HYPERBOLIC:
         orbitPen = QPen(QColor(255, 100, 150, 150));
         orbitPen.setStyle(Qt::DotLine);
         break;
     }
-
     orbitPen.setWidth(1);
     orbitItem->setPen(orbitPen);
     orbitItem->setZValue(-9);
+    orbitItem->setVisible(showOrbits);
 
     scene->addItem(orbitItem);
     orbitItems[comet->getName()] = orbitItem;
@@ -316,9 +337,9 @@ void SolarSystemView::createPlanets()
     {
         QPointF scenePos = toSceneCoordinates(planet->getPosition());
         double radius = calculatePlanetDisplaySize(planet->getRadius());
+
         QGraphicsEllipseItem* planetItem = new QGraphicsEllipseItem(
             -radius / 2, -radius / 2, radius, radius);
-
         planetItem->setBrush(planet->getColor());
         planetItem->setPen(QPen(planet->getColor(), 1));
         planetItem->setZValue(10);
@@ -326,7 +347,8 @@ void SolarSystemView::createPlanets()
         scene->addItem(planetItem);
         planetItems[planet->getName()] = planetItem;
 
-        auto label = new QGraphicsSimpleTextItem(QString::fromStdString(planet->getName()));
+        auto label = new QGraphicsSimpleTextItem(
+            QString::fromStdString(planet->getName()));
         label->setBrush(Qt::white);
         label->setZValue(20);
         label->setPos(scenePos + QPoint(8.0, 8.0));
@@ -337,7 +359,7 @@ void SolarSystemView::createPlanets()
 
 void SolarSystemView::createSatellites()
 {
-    if (!solarSystem) return;
+    if (!solarSystem) return ;
 
     auto planets = solarSystem->getPlanets();
     for (const auto& planet : planets)
@@ -348,9 +370,9 @@ void SolarSystemView::createSatellites()
             QPointF relativeScenePos = toSatelliteSceneCoordinates(satellite) +
                                        toSceneCoordinates(planet->getPosition());
             double satRadius = calculateSatelliteDisplaySize(satellite->getRadius());
+
             QGraphicsEllipseItem* satItem = new QGraphicsEllipseItem(
                 -satRadius / 2, -satRadius / 2, satRadius, satRadius);
-
             satItem->setBrush(satellite->getColor());
             satItem->setPen(QPen(satellite->getColor(), 1));
             satItem->setZValue(9);
@@ -359,7 +381,8 @@ void SolarSystemView::createSatellites()
             scene->addItem(satItem);
             satelliteItems[satellite->getName()] = satItem;
 
-            auto satLabel = new QGraphicsSimpleTextItem(QString::fromStdString(satellite->getName()));
+            auto satLabel = new QGraphicsSimpleTextItem(
+                QString::fromStdString(satellite->getName()));
             satLabel->setBrush(Qt::white);
             satLabel->setZValue(19);
             satLabel->setPos(relativeScenePos + QPointF(5.0, 5.0));
@@ -376,14 +399,16 @@ void SolarSystemView::createSatellites()
 
 void SolarSystemView::createComets()
 {
+    if (!solarSystem) return ;
+
     auto comets = solarSystem->getComets();
     for (const auto& comet: comets)
     {
         double radius = calculatePlanetDisplaySize(comet->getRadius());
         QPointF scenePos = toSceneCoordinates(comet->getPosition());
+
         QGraphicsEllipseItem* cometItem = new QGraphicsEllipseItem(
             -radius/2, -radius/2, radius, radius);
-
         cometItem->setBrush(comet->getColor());
         cometItem->setPen(QPen(comet->getColor(), 1));
         cometItem->setZValue(50);
@@ -405,8 +430,8 @@ void SolarSystemView::addComet(const Comet::InitParams& params, const QColor& co
 {
     solarSystem->addComet(params, color);
     createComets();
-    emit cometCountChanged();
     rebuildScene();
+    emit cometCountChanged();
 }
 
 void SolarSystemView::removeComet()
@@ -424,32 +449,12 @@ void SolarSystemView::removeComet(const std::string& name)
 {
     solarSystem->removeComet(name);
 
-    auto cometIt = cometItems.find(name);
-    if (cometIt != cometItems.end())
-    {
-        scene->removeItem(cometIt.value());
-        delete cometIt.value();
-        cometItems.erase(cometIt);
-    }
+    removeGraphicsItem(name, cometItems);
+    removeGraphicsItem(name, cometLabelItems);
+    removeGraphicsItem(name, orbitItems);
 
-    auto labelIt = cometLabelItems.find(name);
-    if (labelIt != cometLabelItems.end())
-    {
-        scene->removeItem(labelIt.value());
-        delete labelIt.value();
-        cometLabelItems.erase(labelIt);
-    }
-
-    auto orbitIt = orbitItems.find(name);
-    if (orbitIt != orbitItems.end())
-    {
-        scene->removeItem(orbitIt.value());
-        delete orbitIt.value();
-        orbitItems.erase(orbitIt);
-    }
-
-    emit cometCountChanged();
     rebuildScene();
+    emit cometCountChanged();
 }
 
 QPointF SolarSystemView::toSceneCoordinates(const QVector2D& position)
@@ -483,41 +488,13 @@ QPointF SolarSystemView::toSatelliteSceneCoordinates(const std::shared_ptr<Satel
     return toSceneCoordinates(scaledRelativePos);
 }
 
-void SolarSystemView::updateComets()
+void SolarSystemView::updatePositions()
 {
-    auto comets = solarSystem->getComets();
-    for (const auto& comet: comets)
-    {
-        comet->updatePosition(comet->getSimulationTime());
-        QPointF scenePos = toSceneCoordinates(comet->getPosition());
-
-        if (comet->getOrbitType() != Comet::OrbitType::ELLIPTICAL
-            && (abs(scenePos.x()) > 1e13 * orbitScale || abs(scenePos.y()) > 1e13 * orbitScale))
-        {
-            removeComet(comet->getName());
-            // MainWindow* mainWindow = qobject_cast<MainWindow*>(window());
-            // mainWindow->updateCometCount();
-            continue;
-        }
-
-        auto it = cometItems.find(comet->getName());
-        if (it != cometItems.end())
-        {
-            QGraphicsEllipseItem* item = it.value();
-            item->setPos(scenePos.x(), scenePos.y());
-        }
-
-        auto labelIt = cometLabelItems.find(comet->getName());
-        if (labelIt != cometLabelItems.end())
-        {
-            labelIt.value()->setPos(scenePos + QPointF(5, 5));
-        }
-
-        comet->setSimulationTime(timeSpeed);
-    }
+    updatePlanetPositions();
+    updateCometPositions();
 }
 
-void SolarSystemView::updatePositions()
+void SolarSystemView::updatePlanetPositions()
 {
     auto planets = solarSystem->getPlanets();
     for (const auto& planet : planets)
@@ -539,36 +516,72 @@ void SolarSystemView::updatePositions()
             label->setPos(planetCenterPos + QPointF(8.0, 8.0));
         }
 
-        auto satellites = planet->getSatellites();
-        for (const auto& satellite : satellites)
+        updateSatellitePositions(planet);
+    }
+}
+
+void SolarSystemView::updateSatellitePositions(const std::shared_ptr<Planet>& planet)
+{
+    QPointF planetCenterPos = toSceneCoordinates(planet->getPosition());
+    auto satellites = planet->getSatellites();
+    for (const auto& satellite : satellites)
+    {
+        satellite->updatePosition(currentTime);
+        QPointF relativeScenePos = toSatelliteSceneCoordinates(satellite) + planetCenterPos;
+
+        auto satIt = satelliteItems.find(satellite->getName());
+        if (satIt != satelliteItems.end())
         {
-            satellite->updatePosition(currentTime);
-            QPointF relativeScenePos = toSatelliteSceneCoordinates(satellite) + planetCenterPos;
+            QGraphicsEllipseItem* satItem = satIt.value();
+            satItem->setPos(relativeScenePos);
+        }
 
-            auto satIt = satelliteItems.find(satellite->getName());
-            if (satIt != satelliteItems.end())
-            {
-                QGraphicsEllipseItem* satItem = satIt.value();
-                satItem->setPos(relativeScenePos);
-            }
+        auto satItLabel = labelItems.find(satellite->getName());
+        if (satItLabel != labelItems.end())
+        {
+            QGraphicsSimpleTextItem* label = satItLabel.value();
+            label->setPos(relativeScenePos + QPointF(5.0, 5.0));
+        }
 
-            auto satItLabel = labelItems.find(satellite->getName());
-            if (satItLabel != labelItems.end())
-            {
-                QGraphicsSimpleTextItem* label = satItLabel.value();
-                label->setPos(relativeScenePos + QPointF(5.0, 5.0));
-            }
-
-            auto satItOribt = orbitItems.find(satellite->getName());
-            if (satItOribt != orbitItems.end())
-            {
-                QGraphicsPathItem* orbitItem = satItOribt.value();
-                orbitItem->setPos(planetCenterPos);
-            }
+        auto satItOribt = orbitItems.find(satellite->getName());
+        if (satItOribt != orbitItems.end())
+        {
+            QGraphicsPathItem* orbitItem = satItOribt.value();
+            orbitItem->setPos(planetCenterPos);
         }
     }
+}
 
-    updateComets();
+void SolarSystemView::updateCometPositions()
+{
+    auto comets = solarSystem->getComets();
+    for (const auto& comet: comets)
+    {
+        comet->updatePosition(comet->getSimulationTime());
+        QPointF scenePos = toSceneCoordinates(comet->getPosition());
+
+        if (comet->getOrbitType() != Comet::OrbitType::ELLIPTICAL
+            && (abs(scenePos.x()) > 1e13 * orbitScale || abs(scenePos.y()) > 1e13 * orbitScale))
+        {
+            removeComet(comet->getName());
+            continue;
+        }
+
+        auto it = cometItems.find(comet->getName());
+        if (it != cometItems.end())
+        {
+            QGraphicsEllipseItem* item = it.value();
+            item->setPos(scenePos.x(), scenePos.y());
+        }
+
+        auto labelIt = cometLabelItems.find(comet->getName());
+        if (labelIt != cometLabelItems.end())
+        {
+            labelIt.value()->setPos(scenePos + QPointF(5, 5));
+        }
+
+        comet->setSimulationTime(timeSpeed);
+    }
 }
 
 double SolarSystemView::findFurthestOrbit()
@@ -580,7 +593,7 @@ double SolarSystemView::findFurthestOrbit()
     auto planets = solarSystem->getPlanets();
     for (const auto& planet : planets)
     {
-        maxOrbit = std::max(maxOrbit, planet->getSemiMajorAxis());
+        maxOrbit = fmax(maxOrbit, planet->getSemiMajorAxis());
     }
 
     return maxOrbit;
@@ -670,4 +683,28 @@ void SolarSystemView::wheelEvent(QWheelEvent* event)
     {
         rebuildScene();
     }
+}
+
+template<typename T>
+void SolarSystemView::removeGraphicsItem(const std::string& name,
+                                         QMap<std::string, T*>& container)
+{
+    auto it = container.find(name);
+    if (it != container.end())
+    {
+        scene->removeItem(it.value());
+        delete it.value();
+        container.erase(it);
+    }
+}
+
+template<typename T>
+void SolarSystemView::clearGraphicsItems(QMap<std::string, T*>& container)
+{
+    for (auto it = container.begin(); it != container.end(); it++)
+    {
+        scene->removeItem(it.value());
+        delete it.value();
+    }
+    container.clear();
 }

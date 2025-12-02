@@ -38,7 +38,8 @@ private:
     QMap<std::string, QGraphicsSimpleTextItem*> cometLabelItems;
 
 public:
-    SolarSystemView(std::shared_ptr<SolarSystem> system, QWidget* parent = nullptr);
+    SolarSystemView(const std::shared_ptr<SolarSystem>& system,
+                    QWidget* parent = nullptr);
     ~SolarSystemView();
 
     void initializeView();
@@ -46,7 +47,7 @@ public:
     void updatePositions();
 
     void addComet(const Comet::InitParams& params,
-                        const QColor& color = QColor(200, 230, 255));
+                  const QColor& color = QColor(200, 230, 255));
     void removeComet();
     void removeComet(const std::string& name);
 
@@ -59,27 +60,43 @@ public:
     void setTimeSpeed(double speed) { timeSpeed = speed; }
 
 private:
+    void setupView();
+    void setupTimer();
+    void clearAllItems();
+
     QPointF toSceneCoordinates(const QVector2D& position);
     QPointF toSatelliteSceneCoordinates(const std::shared_ptr<Satellite>& satellite);
 
     double calculatePlanetDisplaySize(double realRadius);
     double calculateSatelliteDisplaySize(double realRadius);
+    double calculateCometDisplaySize(double realRadius);
+
     void calculateAutoScale();
     double findFurthestOrbit();
+    void updateSceneRect();
 
+    void createSun();
     void createPlanets();
     void createSatellites();
     void createComets();
-
     void createOrbits();
+
     void drawPlanetOrbit(const std::shared_ptr<Planet>& planet);
     void drawSatelliteOrbit(const std::shared_ptr<Satellite>& satellite);
     void drawCometOrbit(const std::shared_ptr<Comet>& comet);
 
-    void updateComets();
+    void updatePlanetPositions();
+    void updateSatellitePositions(const std::shared_ptr<Planet>& planet);
+    void updateCometPositions();
 
     void updateLabelsVisibility();
     void updateOrbitsVisibility();
+
+    template<typename T>
+    void removeGraphicsItem(const std::string& name,
+                            QMap<std::string, T*>& container);
+    template<typename T>
+    void clearGraphicsItems(QMap<std::string, T*>& container);
 
 signals:
     void cometCountChanged();
