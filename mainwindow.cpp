@@ -7,21 +7,33 @@
 #include <random>
 
 
-const double AU_TO_METERS = 1.496e11;
-const double KM_S_TO_M_S = 1000;
-const int MAX_COMETS = 10;
-
 MainWindow::MainWindow(QWidget *parent):
-    QMainWindow(parent), ui(new Ui::MainWindow)
+    QMainWindow(parent), solarSystem(std::make_shared<SolarSystem>()),
+    ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
 
-    solarSystem = std::make_shared<SolarSystem>();
-    solarSystem->initialize(true);
+    initializeSolarSystem();
+    setupMainLayout();
+    setupCometPanel();
 
+    setWindowTitle("Солнечная система");
+    resize(INITIAL_WIDTH, INITIAL_HEIGHT);
+
+    setupConnections();
+}
+
+MainWindow::~MainWindow() { delete ui; }
+
+void MainWindow::initializeSolarSystem()
+{
+    solarSystem->initialize(true);
     solarSystemView = new SolarSystemView(solarSystem, this);
     solarSystemView->initializeView();
+}
 
+void MainWindow::setupMainLayout()
+{
     QWidget* centralWidget = new QWidget(this);
     QVBoxLayout* mainLayout = new QVBoxLayout(centralWidget);
     QHBoxLayout* controlLayout = new QHBoxLayout();
@@ -48,7 +60,10 @@ MainWindow::MainWindow(QWidget *parent):
     mainLayout->addLayout(controlLayout);
     mainLayout->addWidget(solarSystemView);
     setCentralWidget(centralWidget);
+}
 
+void MainWindow::setupCometPanel()
+{
     floatingCometPanel = new QWidget(solarSystemView);
     floatingCometPanel->setWindowFlags(Qt::Tool | Qt::FramelessWindowHint);
     floatingCometPanel->setStyleSheet(
@@ -83,85 +98,105 @@ MainWindow::MainWindow(QWidget *parent):
     cometCountLabel->setStyleSheet("font-weight: bold; font-size: 12pt; color: white;");
     floatingLayout->addWidget(cometCountLabel);
 
-    QHBoxLayout* cometLayout = new QHBoxLayout();
+    QHBoxLayout* mainCometLayout = new QHBoxLayout();
     QFormLayout* formLayout = new QFormLayout();
 
     cometNameEdit = new QLineEdit(floatingCometPanel);
-    cometNameEdit->setPlaceholderText("Автоимя");
+    cometNameEdit->setPlaceholderText("Автоматическое имя");
+    cometNameEdit->setToolTip("Имя кометы (оставьте пустым для автоматического имени)");
     formLayout->addRow("Имя:", cometNameEdit);
 
     posXSpinBox = new QDoubleSpinBox(floatingCometPanel);
-    posXSpinBox->setRange(0, 30);
+    posXSpinBox->setRange(0.0, 30.0);
     posXSpinBox->setValue(2.0);
     posXSpinBox->setDecimals(2);
     posXSpinBox->setSingleStep(0.1);
     posXSpinBox->setSuffix(" а.е.");
+    posXSpinBox->setToolTip("Позиция по оси X в астрономических единицах");
     formLayout->addRow("Позиция X:", posXSpinBox);
 
     posYSpinBox = new QDoubleSpinBox(floatingCometPanel);
-    posYSpinBox->setRange(-30, 0);
-    posYSpinBox->setValue(0);
+    posYSpinBox->setRange(-30.0, 0.0);
+    posYSpinBox->setValue(0.0);
     posYSpinBox->setDecimals(2);
     posYSpinBox->setSingleStep(0.1);
     posYSpinBox->setSuffix(" а.е.");
+    posYSpinBox->setToolTip("Позиция по оси Y в астрономических единицах");
     formLayout->addRow("Позиция Y:", posYSpinBox);
 
     velXSpinBox = new QDoubleSpinBox(floatingCometPanel);
-    velXSpinBox->setRange(0, 70);
-    velXSpinBox->setValue(0);
+    velXSpinBox->setRange(0.0, 60.0);
+    velXSpinBox->setValue(0.0);
     velXSpinBox->setDecimals(1);
-    velXSpinBox->setSingleStep(1);
+    velXSpinBox->setSingleStep(1.0);
     velXSpinBox->setSuffix(" км/с");
+    velXSpinBox->setToolTip("Скорость по оси X в километрах в секунду");
     formLayout->addRow("Скорость X:", velXSpinBox);
 
     velYSpinBox = new QDoubleSpinBox(floatingCometPanel);
-    velYSpinBox->setRange(0, 70);
-    velYSpinBox->setValue(20);
+    velYSpinBox->setRange(0.0, 60.0);
+    velYSpinBox->setValue(20.0);
     velYSpinBox->setDecimals(1);
-    velYSpinBox->setSingleStep(1);
+    velYSpinBox->setSingleStep(1.0);
     velYSpinBox->setSuffix(" км/с");
+    velYSpinBox->setToolTip("Скорость по оси Y в километрах в секунду");
     formLayout->addRow("Скорость Y:", velYSpinBox);
 
-    cometLayout->addLayout(formLayout);
+    mainCometLayout->addLayout(formLayout);
 
     QVBoxLayout* buttonLayout = new QVBoxLayout();
+
     createCometButton = new QPushButton("Создать комету", floatingCometPanel);
+    createCometButton->setToolTip("Создать комету с указанными параметрами");
+
     randomCometButton = new QPushButton("Случайная комета", floatingCometPanel);
-    removeCometButton = new QPushButton("Удалить комету", floatingCometPanel);
-    removeAllCometButton = new QPushButton("Удалить все", floatingCometPanel);
+    randomCometButton->setToolTip("Создать комету со случайными параметрами");
+
+    removeCometButton = new QPushButton("Удалить последнюю", floatingCometPanel);
+    removeCometButton->setToolTip("Удалить последнюю добавленную комету");
+
+    removeAllCometButton = new QPushButton("Удалить все кометы", floatingCometPanel);
+    removeAllCometButton->setToolTip("Удалить все кометы из симуляции");
+
     buttonLayout->addWidget(createCometButton);
     buttonLayout->addWidget(randomCometButton);
     buttonLayout->addWidget(removeCometButton);
     buttonLayout->addWidget(removeAllCometButton);
 
-    cometLayout->addLayout(buttonLayout);
-    floatingLayout->addLayout(cometLayout);
+    mainCometLayout->addLayout(buttonLayout);
+    floatingLayout->addLayout(mainCometLayout);
 
-    floatingCometPanel->setFixedSize(400, 250);
+    floatingCometPanel->setFixedSize(COMET_PANEL_WIDTH, COMET_PANEL_HEIGHT);
     cometPanelVisible = false;
-
-    setWindowTitle("Солнечная система");
-    resize(1600, 900);
-
-    connect(timeSpeedSlider, &QSlider::valueChanged, this, &MainWindow::onTimeSpeedChanged);
-    connect(toggleLabelsButton, &QPushButton::clicked, this, &MainWindow::onToggleLabels);
-    connect(toggleOrbitsButton, &QPushButton::clicked, this, &MainWindow::onToggleOrbits);
-    connect(toggleCometPanelButton, &QPushButton::clicked, this, &MainWindow::onToggleCometPanel);
-    connect(createCometButton, &QPushButton::clicked, this, &MainWindow::onCreateComet);
-    connect(randomCometButton, &QPushButton::clicked, this, &MainWindow::onCreateRandomComet);
-    connect(removeCometButton, &QPushButton::clicked, this, &MainWindow::onRemoveComet);
-    connect(removeAllCometButton, &QPushButton::clicked, this, &MainWindow::onRemoveAllComet);
-
-    connect(solarSystemView, &SolarSystemView::cometCountChanged, this, &MainWindow::updateCometCount);
 }
 
-double toMeters(double au) { return au * AU_TO_METERS; }
-double toMS(double kmS) { return kmS * KM_S_TO_M_S; }
-
-MainWindow::~MainWindow()
+void MainWindow::setupConnections()
 {
-    delete ui;
+    connect(timeSpeedSlider, &QSlider::valueChanged,
+            this, &MainWindow::onTimeSpeedChanged);
+    connect(toggleLabelsButton, &QPushButton::clicked,
+            this, &MainWindow::onToggleLabels);
+    connect(toggleOrbitsButton, &QPushButton::clicked,
+            this, &MainWindow::onToggleOrbits);
+    connect(toggleCometPanelButton, &QPushButton::clicked,
+            this, &MainWindow::onToggleCometPanel);
+
+    connect(createCometButton, &QPushButton::clicked,
+            this, &MainWindow::onCreateComet);
+    connect(randomCometButton, &QPushButton::clicked,
+            this, &MainWindow::onCreateRandomComet);
+    connect(removeCometButton, &QPushButton::clicked,
+            this, &MainWindow::onRemoveLastComet);
+    connect(removeAllCometButton, &QPushButton::clicked,
+            this, &MainWindow::onRemoveAllComet);
+
+    connect(solarSystemView, &SolarSystemView::cometCountChanged,
+            this, &MainWindow::updateCometCount);
 }
+
+double MainWindow::auToM(double au) { return au * AU_TO_METERS; }
+
+double MainWindow::kmsToMs(double kmS) { return kmS * KM_S_TO_M_S; }
 
 void MainWindow::onTimeSpeedChanged(int value)
 {
@@ -228,6 +263,14 @@ void MainWindow::onCreateComet()
              "Скорость должна быть не менее 5 км/с.");
         return;
     }
+    else if (abs(speed) >= 70)
+    {
+        QMessageBox::warning(this,
+             "Некорректная скорость",
+             "Скорость кометы слишком большая.\n"
+             "Скорость должна быть менее 70 км/с.");
+        return;
+    }
 
     Comet::InitParams params;
 
@@ -238,8 +281,8 @@ void MainWindow::onCreateComet()
     }
 
     params.name = name.toStdString();
-    params.position = QVector2D(toMeters(posXSpinBox->value()), toMeters(posYSpinBox->value()));
-    params.velocity = QVector2D(toMS(velXSpinBox->value()), toMS(velYSpinBox->value()));
+    params.position = QVector2D(auToM(posXSpinBox->value()), auToM(posYSpinBox->value()));
+    params.velocity = QVector2D(kmsToMs(velXSpinBox->value()), kmsToMs(velYSpinBox->value()));
 
     solarSystemView->addComet(params);
     cometNameEdit->clear();
@@ -262,9 +305,9 @@ void MainWindow::onCreateRandomComet()
     onCreateComet();
 }
 
-void MainWindow::onRemoveComet()
+void MainWindow::onRemoveLastComet()
 {
-    solarSystemView->removeComet();
+    solarSystemView->removeLastComet();
 }
 
 void MainWindow::onRemoveAllComet()

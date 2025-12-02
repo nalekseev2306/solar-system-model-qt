@@ -262,6 +262,7 @@ void Comet::calculateOrbitParams(double centralObjectMass)
 
     double trueAnomaly = calculateTrueAnomalyFromPosition(vecR, vecV, centralObjectMass);
     simulationTime = calculateTimeFromPeriapsis(trueAnomaly, centralObjectMass);
+    simulationTime = std::clamp(simulationTime, -5e9, 5e9);
 
     position = initParams.position;
 }

@@ -434,7 +434,7 @@ void SolarSystemView::addComet(const Comet::InitParams& params, const QColor& co
     emit cometCountChanged();
 }
 
-void SolarSystemView::removeComet()
+void SolarSystemView::removeLastComet()
 {
     auto comets = solarSystem->getComets();
     if (!comets.empty())

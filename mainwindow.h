@@ -14,7 +14,8 @@
 
 
 QT_BEGIN_NAMESPACE
-namespace Ui {
+namespace Ui
+{
 class MainWindow;
 }
 QT_END_NAMESPACE
@@ -33,7 +34,9 @@ private:
 
     QPushButton* toggleLabelsButton;
     QPushButton* toggleOrbitsButton;
+    QPushButton* toggleCometPanelButton;
 
+    QWidget* floatingCometPanel;
     QLabel* cometCountLabel;
     QLineEdit* cometNameEdit;
     QDoubleSpinBox* posXSpinBox;
@@ -45,17 +48,37 @@ private:
     QPushButton* randomCometButton;
     QPushButton* removeCometButton;
     QPushButton* removeAllCometButton;
+
+    bool cometPanelVisible;
     int cometCounter = 1;
 
-    QWidget* floatingCometPanel;
-    QPushButton* toggleCometPanelButton;
-    bool cometPanelVisible;
+    static constexpr int MAX_COMETS = 10;
+    static constexpr int INITIAL_WIDTH = 1600;
+    static constexpr int INITIAL_HEIGHT = 900;
+    static constexpr int COMET_PANEL_WIDTH = 400;
+    static constexpr int COMET_PANEL_HEIGHT = 250;
+    static constexpr double MIN_COMET_DISTANCE = 1.0;
+    static constexpr double MIN_COMET_SPEED = 5.0;
+    static constexpr double AU_TO_METERS = 1.496e11;
+    static constexpr double KM_S_TO_M_S = 1000.0;
+
+    static double auToM(double au);
+    static double kmsToMs(double kmS);
 
 public:
     MainWindow(QWidget *parent = nullptr);
     ~MainWindow();
 
     void updateCometCount();
+
+private:
+    void initializeSolarSystem();
+    void setupMainLayout();
+    void setupControlPanel();
+    void setupCometPanel();
+    void setupConnections();
+
+    Ui::MainWindow *ui;
 
 protected:
     void resizeEvent(QResizeEvent* event) override;
@@ -68,11 +91,9 @@ private slots:
 
     void onCreateComet();
     void onCreateRandomComet();
-    void onRemoveComet();
+    void onRemoveLastComet();
     void onRemoveAllComet();
 
-private:
-    Ui::MainWindow *ui;
 };
 
 #endif // MAINWINDOW_H
